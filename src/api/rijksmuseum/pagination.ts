@@ -19,3 +19,14 @@ export const needsNextApiPage = (pages: SearchPage[], visibleCount: number) =>
  */
 export const hasMoreResults = (pages: SearchPage[], visibleCount: number) =>
   visibleCount < loadedIds(pages).length || hasNextApiPage(pages);
+
+/** Where `id` sits in `ids`, and the ids on each side (`index: -1` when absent). */
+export function getNeighbors(ids: string[], id: string) {
+  const index = ids.indexOf(id);
+  if (index === -1) return { index, previousId: null, nextId: null };
+  return {
+    index,
+    previousId: ids[index - 1] ?? null,
+    nextId: ids[index + 1] ?? null,
+  };
+}

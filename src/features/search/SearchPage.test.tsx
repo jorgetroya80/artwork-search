@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PAGE_SIZE } from '../../api/rijksmuseum';
 import { SEARCH_URL } from '../../api/rijksmuseum/constants';
+import { rijksQueryKeys } from '../../api/rijksmuseum/queries';
 import {
   generatedObjectId,
   makeGeneratedObject,
@@ -17,8 +18,7 @@ import {
 } from '../../test/msw/factories';
 import { generatedSearchHandlers } from '../../test/msw/handlers';
 import { server } from '../../test/msw/server';
-import { renderWithClient } from '../../test/render';
-import { SearchPage } from './SearchPage';
+import { createTestQueryClient, renderWithRouter } from '../../test/render';
 
 const searchUrls: URL[] = [];
 const recordSearch = ({ request }: { request: Request }) => {
@@ -45,22 +45,22 @@ const flushRequests = () => act(async () => {});
 const getCardHeadings = () =>
   within(screen.getByRole('list')).getAllByRole('heading', { level: 2 });
 
-function renderPage(total = 23) {
+function renderPage(total = 23, path = '/') {
   server.use(...generatedSearchHandlers(total));
-  return renderWithClient(<SearchPage />);
+  return renderWithRouter(path);
 }
 
 describe('SearchPage form', () => {
-  it('has one main landmark, one h1 and a search form', () => {
-    renderPage();
+  it('has one main landmark, one h1 and a search form', async () => {
+    await renderPage();
 
     expect(screen.getByRole('main')).toBeDefined();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(screen.getByRole('search')).toBeDefined();
   });
 
-  it('describes the input with the full-name hint', () => {
-    renderPage();
+  it('describes the input with the full-name hint', async () => {
+    await renderPage();
 
     expect(
       screen.getByRole('searchbox', {
@@ -71,7 +71,7 @@ describe('SearchPage form', () => {
   });
 
   it.each(['', '   '])('keeps Search disabled for %j', async (term) => {
-    renderPage();
+    await renderPage();
 
     typeTerm(term);
     pressEnter();
@@ -82,7 +82,7 @@ describe('SearchPage form', () => {
   });
 
   it('searches by creator only when Search is clicked', async () => {
-    renderPage();
+    await renderPage();
 
     typeTerm('  Rembrandt  ');
     fireEvent.click(getSearchButton());
@@ -94,7 +94,7 @@ describe('SearchPage form', () => {
   });
 
   it('searches when Enter submits the form', async () => {
-    renderPage();
+    await renderPage();
 
     typeTerm('Rembrandt');
     pressEnter();
@@ -104,7 +104,7 @@ describe('SearchPage form', () => {
   });
 
   it('keeps focus in the input when Enter submits', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     getInput().focus();
 
@@ -115,7 +115,7 @@ describe('SearchPage form', () => {
   });
 
   it('shows Searching… and keeps focus while the search runs', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     getSearchButton().focus();
 
@@ -131,7 +131,7 @@ describe('SearchPage form', () => {
   });
 
   it('ignores a second submit while the search runs', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     pressEnter();
 
@@ -145,7 +145,7 @@ describe('SearchPage form', () => {
   });
 
   it('sends no request when the same term is submitted after success', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     pressEnter();
     await screen.findByText('Showing 10 of 23 results');
@@ -162,7 +162,7 @@ describe('SearchPage states', () => {
   const getHeading = () => screen.getByRole('heading', { level: 1 });
 
   it('shows the idle hero with a visible heading, the form and the featured artwork', async () => {
-    renderPage();
+    await renderPage();
 
     expect(getHeading().className).not.toContain('sr-only');
     expect(screen.queryByRole('region', { name: 'Search results' })).toBeNull();
@@ -173,7 +173,7 @@ describe('SearchPage states', () => {
   });
 
   it('hides the heading, the featured artwork, and switches to the compact form after a search', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     pressEnter();
     await screen.findByText('Showing 10 of 23 results');
@@ -189,7 +189,7 @@ describe('SearchPage states', () => {
   });
 
   it('shows the submitted term in the results header', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     pressEnter();
     await screen.findByText('Showing 10 of 23 results');
@@ -200,9 +200,126 @@ describe('SearchPage states', () => {
   });
 });
 
+describe('SearchPage URL', () => {
+  it('runs the search from q when opened at /?q=', async () => {
+    await renderPage(23, '/?q=Rembrandt');
+
+    expect(await screen.findByText('Showing 10 of 23 results')).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Rembrandt' })
+    ).toBeDefined();
+    expect(searchUrls[0].searchParams.get('creator')).toBe('Rembrandt');
+  });
+
+  it('reads a number q as text (the router parses ?q=1642 as a number)', async () => {
+    await renderPage(23, '/?q=1642');
+
+    expect(await screen.findByText('Showing 10 of 23 results')).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '1642' })
+    ).toBeDefined();
+    expect(searchUrls[0].searchParams.get('creator')).toBe('1642');
+  });
+
+  it('starts the input with the term from q', async () => {
+    await renderPage(23, '/?q=Rembrandt');
+
+    expect((getInput() as HTMLInputElement).value).toBe('Rembrandt');
+  });
+
+  it('normalizes q, so a blank q shows the idle page', async () => {
+    await renderPage(23, '/?q=%20%20');
+    await flushRequests();
+
+    expect(screen.getByRole('heading', { level: 1 }).className).not.toContain(
+      'sr-only'
+    );
+    expect(searchUrls).toHaveLength(0);
+  });
+
+  it('puts the submitted term in the URL as a new history entry', async () => {
+    const { router } = await renderPage();
+    typeTerm('  Rembrandt   van Rijn ');
+    pressEnter();
+    await screen.findByText('Showing 10 of 23 results');
+
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt van Rijn' });
+    expect(router.history.length).toBe(2);
+  });
+
+  it('returns to the idle page with an empty input on history back', async () => {
+    const { router } = await renderPage();
+    typeTerm('Rembrandt');
+    pressEnter();
+    await screen.findByText('Showing 10 of 23 results');
+
+    act(() => router.history.back());
+
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: 'Search results' })
+      ).toBeNull()
+    );
+    expect((getInput() as HTMLInputElement).value).toBe('');
+  });
+
+  it('adds no history entry when the same term is submitted again', async () => {
+    const { router } = await renderPage(23, '/?q=Rembrandt');
+    await screen.findByText('Showing 10 of 23 results');
+
+    pressEnter();
+    await flushRequests();
+
+    expect(router.history.length).toBe(1);
+  });
+
+  it('sets the document title from the term', async () => {
+    await renderPage();
+    expect(document.title).toBe('Artwork Search');
+
+    typeTerm('Rembrandt');
+    pressEnter();
+
+    await waitFor(() =>
+      expect(document.title).toBe('Rembrandt — Artwork Search')
+    );
+  });
+});
+
+describe('SearchPage cards', () => {
+  it('opens the detail page of a card, keeping the search term', async () => {
+    const { router } = await renderPage(23, '/?q=Rembrandt');
+    await waitFor(() => expect(getCardHeadings()).toHaveLength(10));
+
+    fireEvent.click(screen.getAllByRole('link', { name: /Artwork https:/ })[0]);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toMatch(/^\/artworks\/\d+$/)
+    );
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt' });
+  });
+});
+
+describe('SearchPage back from a card', () => {
+  it('goes back in history, so the list keeps its scroll position', async () => {
+    const { router } = await renderPage(23, '/?q=Rembrandt');
+    await waitFor(() => expect(getCardHeadings()).toHaveLength(10));
+    fireEvent.click(screen.getAllByRole('link', { name: /Artwork https:/ })[0]);
+    const backLink = await screen.findByRole('link', {
+      name: 'Back to results: Rembrandt',
+    });
+
+    fireEvent.click(backLink);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt' });
+    expect(router.history.length).toBe(2);
+  });
+});
+
 describe('SearchPage new search', () => {
   it('replaces the results and starts again from 10 for a new term', async () => {
-    renderPage(23);
+    await renderPage(23);
     typeTerm('Rembrandt');
     pressEnter();
     await screen.findByText('Showing 10 of 23 results');
@@ -213,7 +330,10 @@ describe('SearchPage new search', () => {
     pressEnter();
 
     expect(
-      screen.getAllByRole('article', { name: 'Loading artwork', busy: true })
+      await screen.findAllByRole('article', {
+        name: 'Loading artwork',
+        busy: true,
+      })
     ).toHaveLength(PAGE_SIZE);
     expect(screen.getByRole('status').textContent).toBe('');
     expect(await screen.findByText('Showing 10 of 23 results')).toBeDefined();
@@ -223,7 +343,7 @@ describe('SearchPage new search', () => {
 
 describe('SearchPage status line', () => {
   it('uses the singular for one result', async () => {
-    renderPage(1);
+    await renderPage(1);
 
     typeTerm('Rembrandt');
     pressEnter();
@@ -232,7 +352,7 @@ describe('SearchPage status line', () => {
   });
 
   it('formats large totals in en-US', async () => {
-    renderPage(1423);
+    await renderPage(1423);
 
     typeTerm('Rembrandt');
     pressEnter();
@@ -242,8 +362,8 @@ describe('SearchPage status line', () => {
     ).toBeDefined();
   });
 
-  it('has no live region before any search', () => {
-    renderPage();
+  it('has no live region before any search', async () => {
+    await renderPage();
 
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -251,12 +371,15 @@ describe('SearchPage status line', () => {
 
 describe('SearchPage results grid', () => {
   it('shows skeletons, then the first 10 artworks', async () => {
-    renderPage();
+    await renderPage();
     typeTerm('Rembrandt');
     pressEnter();
 
     expect(
-      screen.getAllByRole('article', { name: 'Loading artwork', busy: true })
+      await screen.findAllByRole('article', {
+        name: 'Loading artwork',
+        busy: true,
+      })
     ).toHaveLength(PAGE_SIZE);
     expect(screen.getByRole('list', { busy: true })).toBeDefined();
 
@@ -270,7 +393,7 @@ describe('SearchPage results grid', () => {
   it('fails only the artwork that could not be loaded, and retries it', async () => {
     const failedId = generatedObjectId(2);
     let failures = 0;
-    renderPage();
+    await renderPage();
     // Registered after the generated handlers, so it takes precedence.
     server.use(
       http.get(failedId, () => {
@@ -304,7 +427,7 @@ describe('SearchPage empty and error states', () => {
     server.use(http.get(SEARCH_URL, () => new HttpResponse(null, { status })));
 
   it('shows the empty message when nothing matches', async () => {
-    renderPage(0);
+    await renderPage(0);
     typeTerm('Nobody');
     pressEnter();
 
@@ -317,7 +440,7 @@ describe('SearchPage empty and error states', () => {
   it.each([500, 400])(
     'shows the generic error for %i and recovers with Try again',
     async (status) => {
-      renderPage();
+      await renderPage();
       failSearch(status);
       typeTerm('Rembrandt');
       pressEnter();
@@ -338,7 +461,7 @@ describe('SearchPage empty and error states', () => {
   );
 
   it('asks to try later when the service answers 429', async () => {
-    renderPage();
+    await renderPage();
     failSearch(429);
     typeTerm('Rembrandt');
     pressEnter();
@@ -349,7 +472,7 @@ describe('SearchPage empty and error states', () => {
   });
 
   it('starts a new search when a different term is submitted after an error', async () => {
-    renderPage();
+    await renderPage();
     failSearch(400);
     typeTerm('Rembrandt');
     pressEnter();
@@ -368,7 +491,7 @@ describe('SearchPage empty and error states', () => {
   });
 
   it('retries when the same term is submitted after an error', async () => {
-    renderPage();
+    await renderPage();
     failSearch(400);
     typeTerm('Rembrandt');
     pressEnter();
@@ -409,20 +532,12 @@ describe('SearchPage load more', () => {
     screen.getByRole('button', { name: /^(Load more|Loading…)$/ });
 
   async function searchAndWait(total: number) {
-    renderPage(total);
+    await renderPage(total);
     typeTerm('Rembrandt');
     pressEnter();
     await waitFor(() =>
       expect(headingCount()).toBe(Math.min(total, PAGE_SIZE))
     );
-  }
-
-  async function loadMoreUntil(count: number) {
-    while (headingCount() < count) {
-      const expected = headingCount() + PAGE_SIZE;
-      fireEvent.click(getLoadMore());
-      await waitFor(() => expect(headingCount()).toBe(expected));
-    }
   }
 
   it('adds 10 artworks per click and hides the button after the last batch', async () => {
@@ -450,8 +565,15 @@ describe('SearchPage load more', () => {
   });
 
   it('keeps the list on a failed next page and recovers on the next click', async () => {
-    await searchAndWait(150);
-    await loadMoreUntil(100);
+    // Start with the first API page shown (100 cards) instead of clicking Load more 9 times.
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(
+      rijksQueryKeys.visibleCount({ creator: 'Rembrandt' }),
+      100
+    );
+    server.use(...generatedSearchHandlers(150));
+    await renderWithRouter('/?q=Rembrandt', { queryClient });
+    await waitFor(() => expect(headingCount()).toBe(100));
 
     let releaseSearch = () => {};
     const searchGate = new Promise<void>((resolve) => {

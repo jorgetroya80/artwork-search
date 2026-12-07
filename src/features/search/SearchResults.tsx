@@ -5,10 +5,10 @@ import {
   type ArtworkResult,
   type ArtworkSearch,
 } from '../../api/rijksmuseum';
+import { ErrorMessage } from '../../components/collection/ErrorMessage';
+import { getErrorMessage } from '../../components/collection/getErrorMessage';
 import { Button } from '../../components/ui';
 import { ArtworkCard, ArtworkCardSkeleton } from './ArtworkCard';
-import { ErrorMessage } from './ErrorMessage';
-import { getErrorMessage } from './getErrorMessage';
 
 type SearchResultsProps = {
   search: ArtworkSearch;
@@ -50,24 +50,29 @@ function SkeletonGrid() {
   );
 }
 
-function ResultItem({ result }: { result: ArtworkResult }) {
+type ResultItemProps = { result: ArtworkResult; searchTerm: string };
+
+function ResultItem({ result, searchTerm }: ResultItemProps) {
   const itemRef = useRef<HTMLLIElement>(null);
 
   return (
     <li ref={itemRef} tabIndex={-1} className={FOCUS_TARGET_CLASSES}>
       <ArtworkCard
         result={result}
+        searchTerm={searchTerm}
         onRetryStart={() => itemRef.current?.focus()}
       />
     </li>
   );
 }
 
-function ResultGrid({ artworks }: Pick<ArtworkSearch, 'artworks'>) {
+type ResultGridProps = Pick<ArtworkSearch, 'artworks'> & { searchTerm: string };
+
+function ResultGrid({ artworks, searchTerm }: ResultGridProps) {
   return (
     <ul className={GRID_CLASSES}>
       {artworks.map((result) => (
-        <ResultItem key={result.id} result={result} />
+        <ResultItem key={result.id} result={result} searchTerm={searchTerm} />
       ))}
     </ul>
   );
@@ -121,7 +126,7 @@ export function SearchResults({ search, submittedTerm }: SearchResultsProps) {
         <ErrorMessage error={search.error} onRetry={retrySearch} />
       )}
       {search.status === 'success' && !search.isEmpty && (
-        <ResultGrid artworks={search.artworks} />
+        <ResultGrid artworks={search.artworks} searchTerm={submittedTerm} />
       )}
       {search.hasMore && (
         <LoadMore

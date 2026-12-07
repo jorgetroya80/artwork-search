@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('fetchArtwork', () => {
   it('resolves The Night Watch with the artist name from notation', async () => {
-    const artwork = await fetchArtwork(NIGHT_WATCH_ID);
+    const { description, ...artwork } = await fetchArtwork(NIGHT_WATCH_ID);
 
     expect(artwork).toEqual({
       id: NIGHT_WATCH_ID,
@@ -44,7 +44,11 @@ describe('fetchArtwork', () => {
       date: { start: '1642-01-01T00:00:00Z', end: '1642-12-31T23:59:59Z' },
       imageUrl: 'https://iiif.micr.io/PJEZO/full/max/0/default.jpg',
       thumbnailUrl: 'https://iiif.micr.io/PJEZO/full/400,/0/default.jpg',
+      type: 'painting',
+      material: 'oil on canvas',
+      dimensions: '379.5 × 453.5 cm',
     });
+    expect(description).toMatch(/^Rembrandt’s largest, most famous canvas/);
     expect(requestedUrls).toEqual([
       NIGHT_WATCH_ID,
       VISUAL_ITEM_ID,
@@ -130,6 +134,10 @@ describe('fetchArtwork', () => {
       date: { start: null, end: null },
       imageUrl: null,
       thumbnailUrl: null,
+      type: null,
+      description: null,
+      material: null,
+      dimensions: null,
     });
   });
 

@@ -25,6 +25,13 @@ export type Artwork = {
   date: { start: string | null; end: string | null };
   imageUrl: string | null;
   thumbnailUrl: string | null;
+  /** English type of work, e.g. `painting`. */
+  type: string | null;
+  /** English label text from the museum; most objects have one, some do not. */
+  description: string | null;
+  material: string | null;
+  /** `{height} × {width} cm`. */
+  dimensions: string | null;
 };
 
 export type ArtworkResult =
@@ -52,4 +59,33 @@ export type ArtworkSearch = {
   loadMore: () => void;
   isLoadingMore: boolean;
   loadMoreError: RijksApiError | null;
+};
+
+/** What Next leads to from the current card. */
+export type NextArtwork =
+  | { kind: 'link'; id: string }
+  /** The card is the last one shown; more results exist. */
+  | { kind: 'more' }
+  | { kind: 'end' };
+
+/** What `useArtworkNeighbors` returns: Previous / Next on the detail page. */
+export type ArtworkNeighbors =
+  /** The search is loading. */
+  | { status: 'pending' }
+  /** No search, a failed search, or the artwork is not among the shown cards. */
+  | { status: 'absent' }
+  | {
+      status: 'ready';
+      previousId: string | null;
+      next: NextArtwork;
+      /** Shows the next batch, like Load more; resolves with the next id, or `null` on failure. */
+      loadNext: () => Promise<string | null>;
+      isLoadingNext: boolean;
+      loadNextError: RijksApiError | null;
+    };
+
+/** What `useSearchPreview` returns: a few results of a search, without paging. */
+export type SearchPreview = {
+  status: SearchStatus;
+  artworks: ArtworkResult[];
 };

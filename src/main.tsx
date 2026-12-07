@@ -1,18 +1,20 @@
 import { StrictMode } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { RouterProvider } from '@tanstack/react-router';
 import { createRoot } from 'react-dom/client';
 
 import './index.css';
 
 import { createQueryClient } from './api/rijksmuseum';
-import App from './App.tsx';
+import { createAppRouter } from './router';
 
 const queryClient = createQueryClient();
+const router = createAppRouter();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <App />
+      <RouterProvider router={router} />
     </QueryClientProvider>
   </StrictMode>
 );

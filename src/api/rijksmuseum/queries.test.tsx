@@ -1,17 +1,27 @@
-import { act, waitFor } from '@testing-library/react';
+import type { PropsWithChildren } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   generatedObjectId,
+  makeSearchPage,
   nightWatchWithoutNotation,
+  pageIndexFromToken,
 } from '../../test/msw/factories';
 import { generatedSearchHandlers } from '../../test/msw/handlers';
 import { server } from '../../test/msw/server';
-import { renderHookWithClient } from '../../test/render';
+import { createTestQueryClient, renderHookWithClient } from '../../test/render';
 import { SEARCH_URL } from './constants';
-import { RijksApiError } from './errors';
-import { useArtwork, useArtworkSearch } from './queries';
+import { isNotFoundError, RijksApiError } from './errors';
+import {
+  rijksQueryKeys,
+  useArtwork,
+  useArtworkNeighbors,
+  useArtworkSearch,
+  useSearchPreview,
+} from './queries';
 import type { ArtworkResult, SearchInput } from './types';
 
 const NIGHT_WATCH_ID = 'https://id.rijksmuseum.nl/200107928';
@@ -28,7 +38,7 @@ const countRequests = (url: string) =>
 const isSearchRequest = (url: string) => url.startsWith(SEARCH_URL);
 const searchRequestCount = () => requestedUrls.filter(isSearchRequest).length;
 const countByStatus = (
-  search: ReturnType<typeof useArtworkSearch>,
+  search: { artworks: ArtworkResult[] },
   status: ArtworkResult['status']
 ) => search.artworks.filter((item) => item.status === status).length;
 
@@ -42,6 +52,24 @@ afterEach(() => {
 });
 
 describe('useArtwork', () => {
+  it('stays pending and sends no request for a null id', async () => {
+    const { result } = renderHookWithClient(() => useArtwork(null));
+    await act(async () => {});
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(requestedUrls).toEqual([]);
+  });
+
+  it('reports an unknown id (API 400) as not found, without retrying', async () => {
+    const unknownId = 'https://id.rijksmuseum.nl/999999999999';
+
+    const { result } = renderHookWithClient(() => useArtwork(unknownId));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(isNotFoundError(result.current.error)).toBe(true);
+    expect(countRequests(unknownId)).toBe(1);
+  });
+
   it('resolves The Night Watch', async () => {
     const { result } = renderHookWithClient(() => useArtwork(NIGHT_WATCH_ID));
 
@@ -253,8 +281,11 @@ describe('useArtworkSearch, load more', () => {
         result.current.total ?? 0
       );
       act(() => result.current.loadMore());
-      await waitFor(() =>
-        expect(result.current.artworks).toHaveLength(expected)
+      // The shown count lives in the query cache, which notifies a tick later; poll often so
+      // 142 calls do not each wait the default 50 ms.
+      await waitFor(
+        () => expect(result.current.artworks).toHaveLength(expected),
+        { interval: 1 }
       );
     }
   };
@@ -357,6 +388,71 @@ describe('useArtworkSearch, load more', () => {
     expect(result.current.artworks).toHaveLength(110);
   });
 
+  it('keeps the shown count after the results unmount, for the same search', async () => {
+    const { result, unmount, queryClient } = await renderSearch(1423);
+    await loadMore(result, 2);
+    unmount();
+
+    const remounted = renderHook(
+      () => useArtworkSearch({ creator: 'Rembrandt' }),
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        ),
+      }
+    );
+
+    expect(remounted.result.current.artworks).toHaveLength(30);
+  });
+
+  it('keeps the shown count of each search when switching back', async () => {
+    const { result, rerender } = await renderSearch(1423);
+    await loadMore(result, 2);
+
+    rerender({ input: { creator: 'Vermeer' } });
+    await waitFor(() => expect(result.current.total).toBe(1423));
+    await loadMore(result);
+    rerender({ input: { creator: 'Rembrandt' } });
+
+    expect(result.current.artworks).toHaveLength(30);
+  });
+
+  it('shows the next batch from loaded ids during a background refetch', async () => {
+    const { result, queryClient } = await renderSearch(1423);
+    server.use(http.get(SEARCH_URL, () => delay('infinite')));
+    act(() => result.current.retry());
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
+
+    act(() => result.current.loadMore());
+
+    await waitFor(() => expect(result.current.artworks).toHaveLength(20));
+  });
+
+  it('ignores a call that needs a new page while a refetch runs, then adds one batch', async () => {
+    const { result, queryClient } = await renderSearch(1423);
+    await loadMore(result, 9);
+    server.use(
+      http.get(SEARCH_URL, async ({ request }) => {
+        await delay(50);
+        const token = new URL(request.url).searchParams.get('pageToken');
+        return HttpResponse.json(
+          makeSearchPage({ total: 1423, pageIndex: pageIndexFromToken(token) })
+        );
+      })
+    );
+    act(() => result.current.retry());
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(result.current.artworks).toHaveLength(100);
+
+    await loadMore(result);
+    expect(result.current.artworks).toHaveLength(110);
+  });
+
   it('starts again from 10 when the input changes', async () => {
     const { result, rerender } = await renderSearch(1423);
     await loadMore(result, 2);
@@ -422,5 +518,176 @@ describe('useArtworkSearch, load more', () => {
     await waitFor(() => expect(empty.result.current.isEmpty).toBe(true));
     expect(idle.result.current.hasMore).toBe(false);
     expect(empty.result.current.hasMore).toBe(false);
+  });
+});
+
+describe('useArtworkNeighbors', () => {
+  const REMBRANDT = { creator: 'Rembrandt' };
+
+  const renderNeighbors = (
+    total: number,
+    index: number,
+    { visibleCount }: { visibleCount?: number } = {}
+  ) => {
+    server.use(...generatedSearchHandlers(total));
+    const queryClient = createTestQueryClient();
+    if (visibleCount) {
+      queryClient.setQueryData(
+        rijksQueryKeys.visibleCount(REMBRANDT),
+        visibleCount
+      );
+    }
+    return renderHookWithClient(
+      () => useArtworkNeighbors('Rembrandt', generatedObjectId(index)),
+      { queryClient }
+    );
+  };
+
+  const waitForReady = async (result: {
+    current: ReturnType<typeof useArtworkNeighbors>;
+  }) => {
+    await waitFor(() => expect(result.current.status).not.toBe('pending'));
+    if (result.current.status !== 'ready') throw new Error('not ready');
+    return result.current;
+  };
+
+  it('is absent, with no request, without a search term', async () => {
+    const { result } = renderHookWithClient(() =>
+      useArtworkNeighbors(undefined, generatedObjectId(0))
+    );
+    await act(async () => {});
+
+    expect(result.current.status).toBe('absent');
+    expect(searchRequestCount()).toBe(0);
+  });
+
+  it('is pending while the search loads', () => {
+    const { result } = renderNeighbors(23, 0);
+
+    expect(result.current.status).toBe('pending');
+  });
+
+  it('has no previous on the first card', async () => {
+    const { result } = renderNeighbors(23, 0);
+
+    expect(await waitForReady(result)).toMatchObject({
+      previousId: null,
+      next: { kind: 'link', id: generatedObjectId(1) },
+    });
+  });
+
+  it('gives both neighbors in the middle, and prefetches them', async () => {
+    const { result } = renderNeighbors(23, 5);
+
+    expect(await waitForReady(result)).toMatchObject({
+      previousId: generatedObjectId(4),
+      next: { kind: 'link', id: generatedObjectId(6) },
+    });
+    await waitFor(() => {
+      expect(countRequests(generatedObjectId(4))).toBe(1);
+      expect(countRequests(generatedObjectId(6))).toBe(1);
+    });
+  });
+
+  it('offers more on the last visible card, and shows the next batch for it', async () => {
+    const { result, queryClient } = renderNeighbors(23, 9);
+    const neighbors = await waitForReady(result);
+    expect(neighbors.next).toEqual({ kind: 'more' });
+
+    let nextId: string | null = null;
+    await act(async () => {
+      nextId = await neighbors.loadNext();
+    });
+
+    expect(nextId).toBe(generatedObjectId(10));
+    expect(
+      queryClient.getQueryData(rijksQueryKeys.visibleCount(REMBRANDT))
+    ).toBe(20);
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        next: { kind: 'link', id: generatedObjectId(10) },
+      })
+    );
+  });
+
+  it('fetches the next API page for card 100', async () => {
+    const { result } = renderNeighbors(150, 99, { visibleCount: 100 });
+    const neighbors = await waitForReady(result);
+
+    let nextId: string | null = null;
+    await act(async () => {
+      nextId = await neighbors.loadNext();
+    });
+
+    expect(nextId).toBe(generatedObjectId(100));
+    expect(searchRequestCount()).toBe(2);
+  });
+
+  it('reports a failed next page', async () => {
+    const { result } = renderNeighbors(150, 99, { visibleCount: 100 });
+    const neighbors = await waitForReady(result);
+    server.use(
+      http.get(SEARCH_URL, () => new HttpResponse(null, { status: 503 }))
+    );
+
+    let nextId: string | null = 'unset';
+    await act(async () => {
+      nextId = await neighbors.loadNext();
+    });
+
+    expect(nextId).toBeNull();
+    await waitFor(() =>
+      expect(result.current).toMatchObject({
+        loadNextError: { status: 503 },
+      })
+    );
+  });
+
+  it('ends on the last result', async () => {
+    const { result } = renderNeighbors(25, 24, { visibleCount: 30 });
+
+    expect(await waitForReady(result)).toMatchObject({
+      next: { kind: 'end' },
+    });
+  });
+
+  it('is absent when the card is not in the shown batch (after a reload)', async () => {
+    const { result } = renderNeighbors(150, 25);
+
+    await waitFor(() => expect(result.current.status).toBe('absent'));
+  });
+});
+
+describe('useSearchPreview', () => {
+  it('gives the first results without the excluded id, and loads only those', async () => {
+    server.use(...generatedSearchHandlers(23));
+
+    const { result } = renderHookWithClient(() =>
+      useSearchPreview(
+        { creator: 'Rembrandt' },
+        { limit: 4, excludeId: generatedObjectId(1) }
+      )
+    );
+
+    await waitFor(() =>
+      expect(countByStatus(result.current, 'success')).toBe(4)
+    );
+    expect(result.current.artworks.map(({ id }) => id)).toEqual(
+      [0, 2, 3, 4].map(generatedObjectId)
+    );
+    expect(countRequests(generatedObjectId(5))).toBe(0);
+  });
+
+  it('reports a failed search as error', async () => {
+    server.use(
+      http.get(SEARCH_URL, () => new HttpResponse(null, { status: 500 }))
+    );
+
+    const { result } = renderHookWithClient(() =>
+      useSearchPreview({ creator: 'Rembrandt' }, { limit: 4 })
+    );
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.artworks).toEqual([]);
   });
 });

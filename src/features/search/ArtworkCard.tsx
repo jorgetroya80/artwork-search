@@ -1,18 +1,30 @@
-import type { Artwork, ArtworkResult } from '../../api/rijksmuseum';
+import { Link } from '@tanstack/react-router';
+
+import {
+  toShortId,
+  type Artwork,
+  type ArtworkResult,
+} from '../../api/rijksmuseum';
+import { ArtworkImage } from '../../components/collection/ArtworkImage';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 import { Button } from '../../components/ui';
-import { ArtworkImage } from './ArtworkImage';
-import { formatDateRange } from './formatDateRange';
 
 const CARD_CLASSES = 'flex h-full flex-col';
 const BODY_CLASSES = 'flex flex-col gap-1 border-t border-fg p-3';
 
 type ArtworkCardProps = {
   result: ArtworkResult;
+  /** The search the card belongs to; the detail page links back to it. */
+  searchTerm: string;
   /** Runs after Retry starts the item retry, while the Retry button leaves the page. */
   onRetryStart?: () => void;
 };
 
-export function ArtworkCard({ result, onRetryStart }: ArtworkCardProps) {
+export function ArtworkCard({
+  result,
+  searchTerm,
+  onRetryStart,
+}: ArtworkCardProps) {
   switch (result.status) {
     case 'pending':
       return <ArtworkCardSkeleton />;
@@ -26,7 +38,9 @@ export function ArtworkCard({ result, onRetryStart }: ArtworkCardProps) {
         />
       );
     case 'success':
-      return <ArtworkCardContent artwork={result.artwork} />;
+      return (
+        <ArtworkCardContent artwork={result.artwork} searchTerm={searchTerm} />
+      );
   }
 }
 
@@ -53,21 +67,33 @@ function ArtworkCardError({ onRetry }: { onRetry: () => void }) {
   );
 }
 
-function ArtworkCardContent({ artwork }: { artwork: Artwork }) {
+type ArtworkCardContentProps = { artwork: Artwork; searchTerm: string };
+
+function ArtworkCardContent({ artwork, searchTerm }: ArtworkCardContentProps) {
   const date = formatDateRange(artwork.date);
 
   return (
     <article className={CARD_CLASSES}>
-      <ArtworkImage src={artwork.thumbnailUrl} alt={artwork.title} />
-      <div className={`${BODY_CLASSES} wrap-break-word`}>
-        <h2 title={artwork.title} className="line-clamp-2 font-semibold">
-          {artwork.title}
-        </h2>
-        {artwork.artists.length > 0 && (
-          <p className="text-sm text-fg-muted">{artwork.artists.join(', ')}</p>
-        )}
-        {date && <p className="font-mono text-sm text-fg-muted">{date}</p>}
-      </div>
+      <Link
+        to="/artworks/$id"
+        params={{ id: toShortId(artwork.id) }}
+        search={{ q: searchTerm }}
+        state={{ fromResults: true }}
+        className={`${CARD_CLASSES} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent`}
+      >
+        <ArtworkImage src={artwork.thumbnailUrl} alt={artwork.title} />
+        <div className={`${BODY_CLASSES} wrap-break-word`}>
+          <h2 title={artwork.title} className="line-clamp-2 font-semibold">
+            {artwork.title}
+          </h2>
+          {artwork.artists.length > 0 && (
+            <p className="text-sm text-fg-muted">
+              {artwork.artists.join(', ')}
+            </p>
+          )}
+          {date && <p className="font-mono text-sm text-fg-muted">{date}</p>}
+        </div>
+      </Link>
     </article>
   );
 }

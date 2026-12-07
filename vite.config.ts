@@ -24,6 +24,8 @@ export default defineConfig({
       include: [
         'src/api/rijksmuseum/**',
         'src/features/search/**',
+        'src/features/artwork/**',
+        'src/router.ts',
         'src/components/**'
       ],
       exclude: ['**/*.test.{ts,tsx}'],

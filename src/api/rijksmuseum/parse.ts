@@ -87,6 +87,58 @@ export function pickArtists(object: unknown): ArtistRef[] {
   );
 }
 
+const hasClass = (entity: unknown, classId: string) =>
+  readRefIds(asRecord(entity).classified_as).includes(classId);
+
+const isEnglish = (entity: unknown) =>
+  readRefIds(asRecord(entity).language).includes(AAT.english);
+
+const readContent = (entity: unknown) => asString(asRecord(entity).content);
+
+/** English name of the "type of work" classification, e.g. `painting`. */
+export function pickWorkType(object: unknown): string | null {
+  const type = asArray(asRecord(object).classified_as).find((entry) =>
+    hasClass(entry, AAT.typeOfWork)
+  );
+  return readEnglishNotation(asRecord(type).notation);
+}
+
+export function pickMaterial(object: unknown): string | null {
+  const statement = asArray(asRecord(object).referred_to_by).find(
+    (text) => hasClass(text, AAT.materialsStatement) && isEnglish(text)
+  );
+  return readContent(statement);
+}
+
+/** The museum's English label text, the only English description the API has. */
+export function pickDescription(object: unknown): string | null {
+  const englishTexts = asArray(asRecord(object).subject_of).filter(isEnglish);
+  const label = englishTexts
+    .flatMap((text) => asArray(asRecord(text).part))
+    .find((part) => hasClass(part, AAT.labelText));
+  return readContent(label);
+}
+
+function readCentimeters(dimensions: unknown[], aspect: string) {
+  const dimension = asRecord(
+    dimensions.find((item) =>
+      asArray(asRecord(item).classified_as).some((type) =>
+        readRefIds(asRecord(type).equivalent).includes(aspect)
+      )
+    )
+  );
+  const isCentimeters = asRecord(dimension.unit).id === AAT.centimeters;
+  return isCentimeters ? asString(dimension.value) : null;
+}
+
+/** `{height} × {width} cm`, or `null` unless both are given in cm. */
+export function pickDimensions(object: unknown): string | null {
+  const dimensions = asArray(asRecord(object).dimension);
+  const height = readCentimeters(dimensions, AAT.height);
+  const width = readCentimeters(dimensions, AAT.width);
+  return height && width ? `${height} × ${width} cm` : null;
+}
+
 export const pickVisualItemIds = (object: unknown) =>
   readRefIds(asRecord(object).shows);
 

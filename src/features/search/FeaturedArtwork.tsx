@@ -1,5 +1,12 @@
-import { toImageUrl, useArtwork, type Artwork } from '../../api/rijksmuseum';
-import { formatDateRange } from './formatDateRange';
+import { Link } from '@tanstack/react-router';
+
+import {
+  toImageUrl,
+  toShortId,
+  useArtwork,
+  type Artwork,
+} from '../../api/rijksmuseum';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 
 // The entity id fetchArtwork expects: the Rijksmuseum object URL, not the bare object number.
 export const FEATURED_ARTWORK_ID = 'https://id.rijksmuseum.nl/200107928';
@@ -26,24 +33,30 @@ export function FeaturedArtwork() {
     } as const);
 
   return (
-    <figure className="flex flex-col gap-3">
-      {/* Decoration: on error it stays an empty box, with no alert */}
-      <div
-        className={`h-70 bg-bg-subtle sm:min-h-110 sm:flex-1 ${
-          status === 'pending' ? 'motion-safe:animate-pulse' : ''
-        }`}
-      >
-        {image ? (
-          <img
-            src={image.src}
-            alt={image.alt}
-            className="size-full object-cover"
-          />
+    <Link
+      to="/artworks/$id"
+      params={{ id: toShortId(FEATURED_ARTWORK_ID) }}
+      className="flex flex-col focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent sm:flex-1"
+    >
+      <figure className="flex flex-col gap-3 sm:flex-1">
+        {/* Decoration: on error it stays an empty box, with no alert */}
+        <div
+          className={`h-70 bg-bg-subtle sm:min-h-110 sm:flex-1 ${
+            status === 'pending' ? 'motion-safe:animate-pulse' : ''
+          }`}
+        >
+          {image ? (
+            <img
+              src={image.src}
+              alt={image.alt}
+              className="size-full object-cover"
+            />
+          ) : null}
+        </div>
+        {artwork && status === 'success' ? (
+          <FeaturedCaption artwork={artwork} />
         ) : null}
-      </div>
-      {artwork && status === 'success' ? (
-        <FeaturedCaption artwork={artwork} />
-      ) : null}
-    </figure>
+      </figure>
+    </Link>
   );
 }

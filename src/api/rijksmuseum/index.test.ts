@@ -9,13 +9,18 @@ describe('public API', () => {
       'RijksApiError',
       'createQueryClient',
       'fetchArtwork',
+      'fromShortId',
       'getVisibleIds',
+      'isNotFoundError',
       'needsNextApiPage',
       'normalizeSearchInput',
       'searchCollection',
       'toImageUrl',
+      'toShortId',
       'useArtwork',
+      'useArtworkNeighbors',
       'useArtworkSearch',
+      'useSearchPreview',
     ]);
   });
 });

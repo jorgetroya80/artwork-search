@@ -8,11 +8,15 @@ import { AAT } from './constants';
 import {
   pickArtists,
   pickDateRange,
+  pickDescription,
   pickDigitalObjectIds,
+  pickDimensions,
   pickImageUrl,
+  pickMaterial,
   pickObjectNumber,
   pickPreferredName,
   pickVisualItemIds,
+  pickWorkType,
   toImageUrl,
   toThumbnailUrl,
 } from './parse';
@@ -95,6 +99,24 @@ describe('Night Watch fixture', () => {
     expect(pickArtists(nightWatch)).toEqual([
       { id: 'https://id.rijksmuseum.nl/2103429', name: 'Rembrandt van Rijn' },
     ]);
+  });
+
+  it('gives the type of work', () => {
+    expect(pickWorkType(nightWatch)).toBe('painting');
+  });
+
+  it('gives the English label text as the description', () => {
+    expect(pickDescription(nightWatch)).toMatch(
+      /^Rembrandt’s largest, most famous canvas was made for the Arquebusiers guild hall/
+    );
+  });
+
+  it('gives the English materials statement', () => {
+    expect(pickMaterial(nightWatch)).toBe('oil on canvas');
+  });
+
+  it('gives height × width in cm, ignoring the weights', () => {
+    expect(pickDimensions(nightWatch)).toBe('379.5 × 453.5 cm');
   });
 
   it('follows the image chain to the IIIF URL', () => {
@@ -218,6 +240,69 @@ describe('missing or malformed fields', () => {
       expect(pickVisualItemIds(entity)).toEqual([]);
       expect(pickDigitalObjectIds(entity)).toEqual([]);
       expect(pickImageUrl(entity)).toBeNull();
+      expect(pickWorkType(entity)).toBeNull();
+      expect(pickDescription(entity)).toBeNull();
+      expect(pickMaterial(entity)).toBeNull();
+      expect(pickDimensions(entity)).toBeNull();
     }
   );
+});
+
+const CM = 'http://vocab.getty.edu/aat/300379098';
+const MM = 'http://vocab.getty.edu/aat/300379097';
+
+const dimension = (aat: string, value: string, unit = CM) => ({
+  type: 'Dimension',
+  classified_as: [
+    { equivalent: [{ id: `http://vocab.getty.edu/aat/${aat}` }] },
+  ],
+  value,
+  unit: { id: unit },
+});
+
+describe('pickDimensions', () => {
+  it('needs both height and width', () => {
+    expect(
+      pickDimensions({ dimension: [dimension('300055644', '10')] })
+    ).toBeNull();
+  });
+
+  it('gives null when a dimension is not in cm', () => {
+    expect(
+      pickDimensions({
+        dimension: [
+          dimension('300055644', '10'),
+          dimension('300055647', '20', MM),
+        ],
+      })
+    ).toBeNull();
+  });
+});
+
+const label = (content: string, language: 'en' | 'nl') => ({
+  type: 'LinguisticObject',
+  language: [{ id: LANGUAGE_IDS[language] }],
+  part: [
+    {
+      type: 'LinguisticObject',
+      content,
+      classified_as: [{ id: 'http://vocab.getty.edu/aat/300048722' }],
+    },
+  ],
+});
+
+describe('pickDescription', () => {
+  it('ignores a label in another language', () => {
+    expect(
+      pickDescription({ subject_of: [label('Een doek', 'nl')] })
+    ).toBeNull();
+  });
+
+  it('picks the English label among others', () => {
+    expect(
+      pickDescription({
+        subject_of: [label('Een doek', 'nl'), label('A canvas', 'en')],
+      })
+    ).toBe('A canvas');
+  });
 });

@@ -2,11 +2,15 @@ import { fetchJson } from './http';
 import {
   pickArtists,
   pickDateRange,
+  pickDescription,
   pickDigitalObjectIds,
+  pickDimensions,
   pickImageUrl,
+  pickMaterial,
   pickObjectNumber,
   pickPreferredName,
   pickVisualItemIds,
+  pickWorkType,
   toThumbnailUrl,
   type ArtistRef,
 } from './parse';
@@ -50,6 +54,10 @@ export async function fetchArtwork(
     date: pickDateRange(object),
     imageUrl,
     thumbnailUrl: imageUrl && toThumbnailUrl(imageUrl),
+    type: pickWorkType(object),
+    description: pickDescription(object),
+    material: pickMaterial(object),
+    dimensions: pickDimensions(object),
   };
 }
 

@@ -13,10 +13,20 @@ A React + TypeScript search interface for the Rijksmuseum collection, built on t
 
 - Search the collection by artist name. Results load 10 at a time with a "Load more" button.
 - Each result shows the title, artists, date range and a thumbnail.
+- Each result opens a detail page: the image, large and uncropped, on a dark stage, with the
+  type, date, the museum's English description (when it has one), material, dimensions and
+  object number.
+- Previous and Next step through the results from the detail page. "Back to results" returns to
+  the list as it was left: the same cards, at the same scroll position.
+- Searches and artworks have their own URLs (`/?q=Rembrandt`, `/artworks/200107928`), so they
+  survive a reload and can be shared. An artwork opened from a shared link shows more works by
+  the same artist.
 - Errors are handled per request: a failed search, a failed "Load more" and a failed artwork each
   get their own message and Retry action.
 - The UI never sees Linked Art or JSON-LD. The data layer turns API responses into flat, typed
   `Artwork` objects.
+
+![Screenshot of an artwork detail page](docs/images/screenshot-artwork-detail.jpg)
 
 ## Architecture
 
@@ -26,45 +36,56 @@ The shared layers never import from features.
 
 ```
 ┌─ App shell ────────────────────────────────────────────────┐
-│  main.tsx    StrictMode · QueryClientProvider              │
-│  App.tsx     root composition                              │
-└─────────────────────────────┬──────────────────────────────┘
-                              ▼
-┌─ Feature: features/search ─────────────────────────────────┐
-│  SearchPage   (container: local state + useArtworkSearch)  │
-│   ├─ SearchForm          (presentational)                  │
-│   └─ SearchResults       (presentational)                  │
-│       ├─ ArtworkCard · ArtworkCardSkeleton                 │
-│       └─ ErrorMessage                                      │
+│  main.tsx    StrictMode · QueryClientProvider · Router     │
+│  router.ts   routes  /   /artworks/$id   not found; ?q=    │
 └──────────────┬──────────────────────────────┬──────────────┘
                ▼                              ▼
+┌─ features/search ────────────┐  ┌─ features/artwork ───────┐
+│ SearchPage    (container:    │  │ ArtworkPage  (container: │
+│   ?q= + useArtworkSearch)    │  │   $id, ?q=, useArtwork,  │
+│  ├─ SearchForm               │  │   useArtworkNeighbors)   │
+│  └─ SearchResults            │  │  ├─ ArtworkStage         │
+│      └─ ArtworkCard          │  │  ├─ ArtworkFacts         │
+│ FeaturedArtwork              │  │  ├─ ArtworkPager         │
+│                              │  │  └─ MoreByArtist         │
+└──────────────┬───────────────┘  └─────────────┬────────────┘
+               ▼                                ▼
 ┌─ Shared: data ───────────────┐  ┌─ Shared: UI ─────────────┐
 │ api/rijksmuseum (index.ts)   │  │ components/ui (index.ts) │
 │  hooks    useArtworkSearch   │  │  Button · TextField      │
 │           useArtwork         │  │  adapters over Base UI   │
-│  cache    TanStack Query     │  │  Tailwind design tokens  │
-│  fetch    http · parse       │  └──────────────────────────┘
-│  errors   RijksApiError      │
-└──────────────┬───────────────┘
+│           useArtworkNeighbors│  │ components/layout        │
+│           useSearchPreview   │  │  Layout · NotFoundPage   │
+│  cache    TanStack Query     │  │  page heading and title  │
+│  fetch    http · parse       │  │ components/collection    │
+│  errors   RijksApiError      │  │  ArtworkImage · dates    │
+└──────────────┬───────────────┘  │  ErrorMessage            │
+               │                  │  Tailwind design tokens  │
+               │                  └──────────────────────────┘
                ▼
         Rijksmuseum API
 ```
 
-| Layer        | Folder                | Role                                                     |
-| ------------ | --------------------- | -------------------------------------------------------- |
-| App shell    | `main.tsx`, `App.tsx` | Providers and root composition                           |
-| Feature      | `src/features/search` | Search page and its domain components                    |
-| Shared: data | `src/api/rijksmuseum` | Server state, fetchers, Linked Art parsing, typed errors |
-| Shared: UI   | `src/components/ui`   | Design system: adapters over Base UI, Tailwind tokens    |
-| Tests        | `src/test`            | Test setup, MSW handlers and recorded API fixtures       |
+| Layer        | Folder                      | Role                                                              |
+| ------------ | --------------------------- | ----------------------------------------------------------------- |
+| App shell    | `main.tsx`, `router.ts`     | Providers, routes and URL search params                           |
+| Feature      | `src/features/search`       | Search page and its domain components                             |
+| Feature      | `src/features/artwork`      | Artwork detail page: stage, facts, Previous / Next                |
+| Shared: data | `src/api/rijksmuseum`       | Server state, fetchers, Linked Art parsing, typed errors          |
+| Shared: UI   | `src/components/ui`         | Design system: adapters over Base UI, Tailwind tokens             |
+| Shared: UI   | `src/components/layout`     | Page frame, not-found page, page heading focus and title          |
+| Shared: UI   | `src/components/collection` | Pieces both features show: image frame, dates, API error messages |
+| Tests        | `src/test`                  | Test setup, MSW handlers and recorded API fixtures                |
 
 ### Patterns
 
-- **Container / presentational components.** `SearchPage` is the only container: it owns the
-  state and calls the data hook. `SearchForm`, `SearchResults`, `ArtworkCard` and `ErrorMessage`
-  receive everything through props.
-- **Server state in custom hooks.** TanStack Query is wrapped in `useArtworkSearch` and
-  `useArtwork`. Components never build query keys or call `fetch`.
+- **Container / presentational components.** `SearchPage` and `ArtworkPage` are the
+  containers: they read the URL and call the data hooks. `SearchForm`, `SearchResults`,
+  `ArtworkCard`, `ArtworkFacts`, `ArtworkStage` and `ErrorMessage` receive everything through
+  props.
+- **Server state in custom hooks.** TanStack Query is wrapped in `useArtworkSearch`,
+  `useArtwork`, `useArtworkNeighbors` and `useSearchPreview`. Components never build query keys
+  or call `fetch`.
 - **Public API through barrel files.** `api/rijksmuseum/index.ts` and `components/ui/index.ts`
   define what each shared layer exports.
 - **Adapter pattern for the UI library.** Feature code uses local wrappers, never Base UI
@@ -73,8 +94,12 @@ The shared layers never import from features.
 ### State management
 
 - **Server state:** TanStack Query (cache, retries, cancellation, infinite queries).
-- **UI state:** local `useState` (the search draft and the submitted term in `SearchPage`).
-- **No global store.** The app has no shared client state, so Redux or Zustand would add
+- **URL state:** TanStack Router. The search term (`?q=`) and the artwork id (`/artworks/$id`)
+  live in the URL, so a page survives a reload and can be shared.
+- **Shown card count:** how many results each search shows lives in the query cache, so it
+  outlives the results page and resets on reload (see decision 10).
+- **UI state:** local `useState` (the search draft in `SearchPage`).
+- **No global store.** The app has no other shared client state, so Redux or Zustand would add
   nothing.
 
 ### Lint rules that protect the architecture
@@ -117,6 +142,9 @@ clicks.
 
 **Trade-off:** No page numbers and no jump to page N. This matches the cursor-based API, which
 cannot skip pages.
+
+The detail page's Previous / Next walk the same list: Next on the last shown card shows one more
+batch, exactly like "Load more".
 
 ### 3. Per-artwork resolution with a shared entity cache
 
@@ -161,7 +189,7 @@ directory.
 
 **Decision:** Vitest and Testing Library run in jsdom. [MSW](https://mswjs.io/) serves recorded
 API fixtures, so tests never call the real API. `pnpm test:coverage` fails when line coverage of
-`src/api/rijksmuseum`, `src/features/search` or `src/components` is below 90%.
+`src/api/rijksmuseum`, `src/features`, `src/components` or `src/router.ts` is below 90%.
 
 **Trade-off:** Fixtures must be updated by hand if the API response format changes.
 
@@ -194,6 +222,22 @@ it creates the tag and the GitHub Release.
 **Trade-off:** Commit messages must follow the format, but versions and changelogs need no manual
 work.
 
+### 10. Routing and URL state
+
+**Context:** The detail page needs its own URL, and a reload or shared link must show the same
+search or artwork.
+
+**Decision:** [TanStack Router](https://tanstack.com/router) with a code-based route tree in
+`src/router.ts` (no file-based routing, no code generation). Only the search term and the
+artwork id are in the URL. The number of shown cards per search lives in the query cache: it
+survives leaving the results page and resets on reload, so a reload starts from the first batch.
+Result cards navigate with history state, so "Back to results" can go back in history and
+restore the scroll position. The servers return `index.html` for app paths (nginx `try_files`,
+a Render rewrite).
+
+**Trade-off:** One more runtime dependency (about 26 kB gzip) for typed routes and search
+params. Unknown paths return 200 with an in-app not-found page, as there is no server rendering.
+
 ## Tech stack
 
 - **React 19** with React Compiler: automatic
@@ -201,6 +245,7 @@ work.
 - **TypeScript 6** in strict mode.
 - **Vite 8** for the dev server and build.
 - **TanStack Query 5** for server state: caching, retries, cancellation and infinite queries.
+- **TanStack Router 1** for routes and typed URL search params.
 - **Tailwind CSS 4** with semantic color and radius tokens in `src/index.css`, set by build-time
   themes in `src/themes`.
 - **Base UI** for accessible, unstyled primitives, behind local wrappers.
@@ -290,9 +335,13 @@ docker pull ghcr.io/jorgetroya80/artwork-search:latest
 docker run --rm -p 8080:8080 ghcr.io/jorgetroya80/artwork-search:latest
 ```
 
+nginx serves `index.html` for app paths such as `/artworks/200107928`, so deep links survive a
+reload. A missing file under `/assets/` is still a 404.
+
 ## Deploy
 
 The app is deployed on Render as a [Static Site](https://render.com/docs/static-sites): <https://artwork-search-0lvp.onrender.com>.
+A rewrite in `render.yaml` serves `index.html` for app paths, so deep links survive a reload.
 
 ## Known limitations and next steps
 
@@ -300,7 +349,11 @@ The app is deployed on Render as a [Static Site](https://render.com/docs/static-
   search.
 - Search by artist only. The data layer already supports `title`, but the UI does not expose it
   yet.
-- No artwork detail view.
+- Descriptions are shown only in English. Some objects have none, so their page has no
+  description.
+- After a reload of a detail page, Previous and Next show only if the artwork is among the first
+  10 results.
+- No full-screen view of the image yet. It is planned.
 
 ## License
 
