@@ -105,6 +105,15 @@ describe('ArtworkPage not found', () => {
   });
 });
 
+describe('ArtworkPage not found, opened from a search', () => {
+  it('sends no search for Previous / Next', async () => {
+    await renderWithRouter('/artworks/abc?q=Rembrandt');
+    await act(async () => {});
+
+    expect(requestedUrls).toEqual([]);
+  });
+});
+
 describe('ArtworkPage error', () => {
   it('shows the error with a retry that loads the artwork', async () => {
     server.use(

@@ -40,7 +40,10 @@ export function ArtworkPage() {
   const { data: artwork, error, status, refetch } = useArtwork(artworkId);
   const headingRef = usePageHeading(status !== 'pending');
   const isNotFound = !artworkId || isNotFoundError(error);
-  const neighbors = useArtworkNeighbors(q, artworkId ?? '');
+  const neighbors = useArtworkNeighbors(
+    isNotFound ? undefined : q,
+    artworkId ?? ''
+  );
   // Shown while the search loads (disabled) and when the artwork is among the shown cards.
   const pagerQ = q && neighbors.status !== 'absent' ? q : null;
   // Set here, not only in NotFoundPage: this page's effect runs after its child's.
