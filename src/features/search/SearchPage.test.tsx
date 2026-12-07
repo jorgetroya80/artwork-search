@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { PAGE_SIZE } from '../../api/rijksmuseum';
 import { SEARCH_URL } from '../../api/rijksmuseum/constants';
+import { rijksQueryKeys } from '../../api/rijksmuseum/queries';
 import {
   generatedObjectId,
   makeGeneratedObject,
@@ -17,7 +18,7 @@ import {
 } from '../../test/msw/factories';
 import { generatedSearchHandlers } from '../../test/msw/handlers';
 import { server } from '../../test/msw/server';
-import { renderWithRouter } from '../../test/render';
+import { createTestQueryClient, renderWithRouter } from '../../test/render';
 
 const searchUrls: URL[] = [];
 const recordSearch = ({ request }: { request: Request }) => {
@@ -539,14 +540,6 @@ describe('SearchPage load more', () => {
     );
   }
 
-  async function loadMoreUntil(count: number) {
-    while (headingCount() < count) {
-      const expected = headingCount() + PAGE_SIZE;
-      fireEvent.click(getLoadMore());
-      await waitFor(() => expect(headingCount()).toBe(expected));
-    }
-  }
-
   it('adds 10 artworks per click and hides the button after the last batch', async () => {
     await searchAndWait(23);
     const firstTitle = getCardHeadings()[0].textContent;
@@ -572,8 +565,15 @@ describe('SearchPage load more', () => {
   });
 
   it('keeps the list on a failed next page and recovers on the next click', async () => {
-    await searchAndWait(150);
-    await loadMoreUntil(100);
+    // Start with the first API page shown (100 cards) instead of clicking Load more 9 times.
+    const queryClient = createTestQueryClient();
+    queryClient.setQueryData(
+      rijksQueryKeys.visibleCount({ creator: 'Rembrandt' }),
+      100
+    );
+    server.use(...generatedSearchHandlers(150));
+    await renderWithRouter('/?q=Rembrandt', { queryClient });
+    await waitFor(() => expect(headingCount()).toBe(100));
 
     let releaseSearch = () => {};
     const searchGate = new Promise<void>((resolve) => {

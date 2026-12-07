@@ -281,8 +281,11 @@ describe('useArtworkSearch, load more', () => {
         result.current.total ?? 0
       );
       act(() => result.current.loadMore());
-      await waitFor(() =>
-        expect(result.current.artworks).toHaveLength(expected)
+      // The shown count lives in the query cache, which notifies a tick later; poll often so
+      // 142 calls do not each wait the default 50 ms.
+      await waitFor(
+        () => expect(result.current.artworks).toHaveLength(expected),
+        { interval: 1 }
       );
     }
   };
