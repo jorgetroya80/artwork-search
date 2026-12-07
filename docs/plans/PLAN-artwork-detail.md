@@ -67,7 +67,8 @@ with Phase 3.
 - **Components read data through hooks, not route loaders.** Same as today (`useArtwork`,
   `useArtworkSearch`); loaders that block rendering are "ask first" in the spec. Neighbor prefetch
   uses `queryClient.prefetchQuery`.
-- **`q` is normalized once, in `validateSearch`**, with `normalizeSearchInput`. Every consumer
+- **`q` is normalized once, in the root route's `validateSearch`** (the router merges a child's
+  result over the raw search, so only the root can drop a blank `q`; it returns `q: undefined`), with `normalizeSearchInput`. Every consumer
   (search page, detail page, visible count key) gets the same string, so the search cache entry
   and the visible count are shared between pages.
 - **The visible count lives in the query cache**, under `rijksQueryKeys.visibleCount(params)`,
@@ -111,11 +112,13 @@ with Phase 3.
     `src/test/render.tsx`, `src/test/smoke.test.ts` if it imports `App`.
   - Size: M. Highest risk (new dependency, test setup), so first.
 
-- [ ] **T2: Search term in the URL (test first)**
+- [x] **T2: Search term in the URL (test first)**
   - Tests first in `SearchPage.test.tsx`: `/?q=Rembrandt` renders the search state; `/?q=%20`
     renders idle; submitting pushes `/?q=Rembrandt` and history back returns to idle; the input
     starts with `q`; retrying a failed search does not navigate; document title per state.
-  - Index route `validateSearch` returns `{ q?: string }` via `normalizeSearchInput`.
+  - Root route `validateSearch` returns `{ q?: string }` via `normalizeSearchInput`.
+  - Submit counts as running while the router navigates (`useRouterState` status), so a fast
+    second submit is still ignored.
   - `SearchPage`: `submittedTerm` from `useSearch`, `handleSubmit` calls
     `navigate({ search: { q: term } })`; draft `useState(q ?? '')`. Focus restoration logic stays.
   - Acceptance: tests pass; reloading `/?q=Rembrandt` in the browser shows the same search.
