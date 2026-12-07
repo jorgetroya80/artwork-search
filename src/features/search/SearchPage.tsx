@@ -3,11 +3,11 @@ import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 
 import { normalizeSearchInput, useArtworkSearch } from '../../api/rijksmuseum';
 import { Layout } from '../../components/layout/Layout';
+import { useDocumentTitle } from '../../components/layout/useDocumentTitle';
+import { usePageHeading } from '../../components/layout/usePageHeading';
 import { FeaturedArtwork } from './FeaturedArtwork';
 import { SearchForm } from './SearchForm';
 import { SearchResults } from './SearchResults';
-
-const SITE_TITLE = 'Artwork Search';
 
 export function SearchPage() {
   const { q: submittedTerm = '' } = useSearch({ from: '/' });
@@ -29,11 +29,8 @@ export function SearchPage() {
     setDraft(submittedTerm);
   }
 
-  useEffect(() => {
-    document.title = submittedTerm
-      ? `${submittedTerm} — ${SITE_TITLE}`
-      : SITE_TITLE;
-  }, [submittedTerm]);
+  useDocumentTitle(submittedTerm);
+  const headingRef = usePageHeading();
 
   // The compact form mounts in a different part of the tree (Layout's toolbar
   // slot), so submitting the first search loses focus to the old, now-unmounted
@@ -87,13 +84,21 @@ export function SearchPage() {
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 py-8">
         {isSearchState ? (
           <>
-            <h1 className="sr-only">Search the collection.</h1>
+            <h1 ref={headingRef} tabIndex={-1} className="sr-only">
+              Search the collection.
+            </h1>
             <SearchResults search={search} submittedTerm={submittedTerm} />
           </>
         ) : (
           <div className="flex flex-wrap gap-10 sm:gap-12">
             <div className="flex min-w-70 flex-[999_1_560px] flex-col gap-6">
-              <h1 className="text-3xl font-semibold">Search the collection.</h1>
+              <h1
+                ref={headingRef}
+                tabIndex={-1}
+                className="text-3xl font-semibold outline-none"
+              >
+                Search the collection.
+              </h1>
               {form}
             </div>
             <div className="flex flex-[1_1_380px] flex-col">

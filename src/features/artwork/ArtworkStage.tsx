@@ -12,8 +12,9 @@ const TEXT_LINK_CLASSES = `inline-flex min-h-11 items-center gap-2.5 font-mono t
 const ICON_LINK_CLASSES = `inline-flex size-12 items-center justify-center ${STAGE_LINK_CLASSES}`;
 
 type ArtworkStageProps = {
-  /** Undefined while the artwork loads; the links work already. */
+  /** Undefined while the artwork loads or after an error; the links work already. */
   artwork: Artwork | undefined;
+  isLoading: boolean;
   /** The search the visitor came from, if any. */
   q: string | undefined;
 };
@@ -55,11 +56,17 @@ function PhoneBar({ q }: { q?: string }) {
   );
 }
 
-function StageImage({ artwork }: { artwork: Artwork | undefined }) {
+type StageImageProps = Pick<ArtworkStageProps, 'artwork' | 'isLoading'>;
+
+function StageImage({ artwork, isLoading }: StageImageProps) {
   const imageUrl = artwork?.imageUrl;
 
   return (
-    <div className="mt-2 flex h-105 items-center justify-center sm:mt-0 sm:h-160">
+    <div
+      className={`mt-2 flex h-105 items-center justify-center sm:mt-0 sm:h-160 ${
+        isLoading ? 'bg-fg-muted motion-safe:animate-pulse' : ''
+      }`}
+    >
       {imageUrl ? (
         <img
           src={toImageUrl(imageUrl, DETAIL_IMAGE_WIDTH)}
@@ -75,7 +82,7 @@ function StageImage({ artwork }: { artwork: Artwork | undefined }) {
   );
 }
 
-export function ArtworkStage({ artwork, q }: ArtworkStageProps) {
+export function ArtworkStage({ artwork, q, isLoading }: ArtworkStageProps) {
   return (
     <section aria-label="Artwork" className="bg-fg text-bg">
       <PhoneBar q={q} />
@@ -83,7 +90,7 @@ export function ArtworkStage({ artwork, q }: ArtworkStageProps) {
         <div className="max-sm:hidden">
           <StageLink q={q} variant="text" />
         </div>
-        <StageImage artwork={artwork} />
+        <StageImage artwork={artwork} isLoading={isLoading} />
       </div>
     </section>
   );

@@ -216,7 +216,13 @@ with Phase 3.
     `src/components/layout/Layout.tsx`, `Layout.test.tsx`, `ArtworkPage.tsx`.
   - Size: M.
 
-- [ ] **T8: States, focus and document title (test first)**
+- [x] **T8: States, focus and document title (test first)**
+  - Done 2026-12-07. `usePageHeading(isReady)` and `useDocumentTitle(title)` in
+    `src/components/layout/`, used by every page. The router sets "focus pending" in
+    `onBeforeNavigate` (path changed, not first load); the flag stays set until the next
+    navigation, because the page leaving still renders with the new location. Not-found reuses
+    `NotFoundPage` (title, message, optional `q`); the error state has its own `<h1>` ("This
+    artwork could not be loaded") above `ErrorMessage`.
   - Tests first: loading shows the pulsing stage and skeleton bars with the top link already
     active; API 400 and 404 → "Artwork not found" `<h1>` with "Search the collection" (and "Back
     to results" when `q` is set); `/artworks/abc` → not found with no request; API 500 →

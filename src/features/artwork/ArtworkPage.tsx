@@ -1,19 +1,72 @@
 import { useParams, useSearch } from '@tanstack/react-router';
 
-import { fromShortId, useArtwork } from '../../api/rijksmuseum';
+import {
+  fromShortId,
+  isNotFoundError,
+  useArtwork,
+} from '../../api/rijksmuseum';
 import { Layout } from '../../components/layout/Layout';
+import { NotFoundPage } from '../../components/layout/NotFoundPage';
+import { useDocumentTitle } from '../../components/layout/useDocumentTitle';
+import { usePageHeading } from '../../components/layout/usePageHeading';
+import { ErrorMessage } from '../search/ErrorMessage';
 import { ArtworkFacts } from './ArtworkFacts';
 import { ArtworkStage } from './ArtworkStage';
+
+const SKELETON_BAR_CLASSES = 'bg-bg-subtle motion-safe:animate-pulse';
+
+function ArtworkSkeleton() {
+  return (
+    <div
+      aria-label="Loading artwork"
+      aria-busy
+      className="mx-auto flex w-full max-w-[1360px] flex-col gap-4 px-4 pt-7 pb-10 sm:px-6 sm:pt-14 sm:pb-24"
+    >
+      <div className={`h-4 w-40 ${SKELETON_BAR_CLASSES}`} />
+      <div className={`h-12 w-3/4 sm:h-20 ${SKELETON_BAR_CLASSES}`} />
+      <div className={`h-6 w-56 ${SKELETON_BAR_CLASSES}`} />
+    </div>
+  );
+}
 
 export function ArtworkPage() {
   const { id } = useParams({ from: '/artworks/$id' });
   const { q } = useSearch({ from: '/artworks/$id' });
-  const { data: artwork } = useArtwork(fromShortId(id));
+  const artworkId = fromShortId(id);
+  const { data: artwork, error, status, refetch } = useArtwork(artworkId);
+  const headingRef = usePageHeading(status !== 'pending');
+  const isNotFound = !artworkId || isNotFoundError(error);
+  useDocumentTitle(artwork?.title);
+
+  if (isNotFound) {
+    return (
+      <NotFoundPage
+        title="Artwork not found"
+        message="The collection has no artwork with this id."
+        q={q}
+      />
+    );
+  }
 
   return (
     <Layout hideHeaderOnPhone>
-      <ArtworkStage artwork={artwork} q={q} />
-      {artwork ? <ArtworkFacts artwork={artwork} /> : null}
+      <ArtworkStage artwork={artwork} q={q} isLoading={status === 'pending'} />
+      {status === 'pending' ? <ArtworkSkeleton /> : null}
+      {status === 'error' ? (
+        <div className="mx-auto w-full max-w-[1360px] px-4 pt-14 sm:px-6">
+          <h1
+            ref={headingRef}
+            tabIndex={-1}
+            className="text-center text-3xl font-extrabold tracking-tight outline-none"
+          >
+            This artwork could not be loaded
+          </h1>
+          <ErrorMessage error={error} onRetry={() => void refetch()} />
+        </div>
+      ) : null}
+      {artwork ? (
+        <ArtworkFacts artwork={artwork} headingRef={headingRef} />
+      ) : null}
     </Layout>
   );
 }

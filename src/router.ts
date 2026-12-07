@@ -7,7 +7,8 @@ import {
 } from '@tanstack/react-router';
 
 import { normalizeSearchInput } from './api/rijksmuseum';
-import { NotFoundPage } from './components/layout/NotFoundPage';
+import { RouteNotFound } from './components/layout/NotFoundPage';
+import { setHeadingFocusPending } from './components/layout/usePageHeading';
 import { ArtworkPage } from './features/artwork/ArtworkPage';
 import { SearchPage } from './features/search/SearchPage';
 
@@ -24,7 +25,7 @@ function validateTermSearch({ q }: Record<string, unknown>): TermSearch {
 const rootRoute = createRootRoute({
   validateSearch: validateTermSearch,
   component: Outlet,
-  notFoundComponent: NotFoundPage,
+  notFoundComponent: RouteNotFound,
 });
 
 const searchRoute = createRoute({
@@ -41,8 +42,15 @@ const artworkRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([searchRoute, artworkRoute]);
 
-export const createAppRouter = (history?: RouterHistory) =>
-  createRouter({ routeTree, history, scrollRestoration: true });
+export function createAppRouter(history?: RouterHistory) {
+  const router = createRouter({ routeTree, history, scrollRestoration: true });
+  setHeadingFocusPending(false);
+  // A new page, not a new search on the same page: focus moves to its heading.
+  router.subscribe('onBeforeNavigate', ({ fromLocation, pathChanged }) =>
+    setHeadingFocusPending(Boolean(fromLocation) && pathChanged)
+  );
+  return router;
+}
 
 declare module '@tanstack/react-router' {
   interface Register {

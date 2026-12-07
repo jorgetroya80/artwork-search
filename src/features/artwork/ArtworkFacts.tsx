@@ -1,3 +1,5 @@
+import type { Ref } from 'react';
+
 import type { Artwork } from '../../api/rijksmuseum';
 import { formatDateRange } from '../search/formatDateRange';
 
@@ -56,7 +58,12 @@ function FactList({ facts }: { facts: Fact[] }) {
   );
 }
 
-export function ArtworkFacts({ artwork }: { artwork: Artwork }) {
+type ArtworkFactsProps = {
+  artwork: Artwork;
+  headingRef?: Ref<HTMLHeadingElement>;
+};
+
+export function ArtworkFacts({ artwork, headingRef }: ArtworkFactsProps) {
   const date = formatDateRange(artwork.date);
   const kicker = [artwork.type && capitalize(artwork.type), date]
     .filter(Boolean)
@@ -74,7 +81,11 @@ export function ArtworkFacts({ artwork }: { artwork: Artwork }) {
             {kicker}
           </p>
         ) : null}
-        <h1 className="text-[40px] leading-[0.95] font-extrabold tracking-[-0.03em] wrap-break-word hyphens-auto sm:text-[clamp(48px,6vw,96px)] sm:leading-[0.9] sm:tracking-[-0.035em] sm:font-stretch-112%">
+        <h1
+          ref={headingRef}
+          tabIndex={-1}
+          className="text-[40px] leading-[0.95] font-extrabold tracking-[-0.03em] wrap-break-word hyphens-auto outline-none sm:text-[clamp(48px,6vw,96px)] sm:leading-[0.9] sm:tracking-[-0.035em] sm:font-stretch-112%"
+        >
           {artwork.title}
         </h1>
         {artwork.artists.length > 0 ? (
