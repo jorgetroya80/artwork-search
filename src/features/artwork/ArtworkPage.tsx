@@ -4,6 +4,7 @@ import {
   fromShortId,
   isNotFoundError,
   useArtwork,
+  useArtworkNeighbors,
 } from '../../api/rijksmuseum';
 import { Layout } from '../../components/layout/Layout';
 import { NotFoundPage } from '../../components/layout/NotFoundPage';
@@ -11,6 +12,7 @@ import { useDocumentTitle } from '../../components/layout/useDocumentTitle';
 import { usePageHeading } from '../../components/layout/usePageHeading';
 import { ErrorMessage } from '../search/ErrorMessage';
 import { ArtworkFacts } from './ArtworkFacts';
+import { PagerArrow, PagerBar, PagerError } from './ArtworkPager';
 import { ArtworkStage } from './ArtworkStage';
 
 const SKELETON_BAR_CLASSES = 'bg-bg-subtle motion-safe:animate-pulse';
@@ -36,6 +38,9 @@ export function ArtworkPage() {
   const { data: artwork, error, status, refetch } = useArtwork(artworkId);
   const headingRef = usePageHeading(status !== 'pending');
   const isNotFound = !artworkId || isNotFoundError(error);
+  const neighbors = useArtworkNeighbors(q, artworkId ?? '');
+  // Shown while the search loads (disabled) and when the artwork is among the shown cards.
+  const pagerQ = q && neighbors.status !== 'absent' ? q : null;
   useDocumentTitle(artwork?.title);
 
   if (isNotFound) {
@@ -50,7 +55,22 @@ export function ArtworkPage() {
 
   return (
     <Layout hideHeaderOnPhone>
-      <ArtworkStage artwork={artwork} q={q} isLoading={status === 'pending'} />
+      <ArtworkStage
+        artwork={artwork}
+        q={q}
+        isLoading={status === 'pending'}
+        previousControl={
+          pagerQ ? (
+            <PagerArrow neighbors={neighbors} q={pagerQ} direction="previous" />
+          ) : null
+        }
+        nextControl={
+          pagerQ ? (
+            <PagerArrow neighbors={neighbors} q={pagerQ} direction="next" />
+          ) : null
+        }
+      />
+      <PagerError neighbors={neighbors} />
       {status === 'pending' ? <ArtworkSkeleton /> : null}
       {status === 'error' ? (
         <div className="mx-auto w-full max-w-[1360px] px-4 pt-14 sm:px-6">
@@ -67,6 +87,7 @@ export function ArtworkPage() {
       {artwork ? (
         <ArtworkFacts artwork={artwork} headingRef={headingRef} />
       ) : null}
+      {pagerQ ? <PagerBar neighbors={neighbors} q={pagerQ} /> : null}
     </Layout>
   );
 }

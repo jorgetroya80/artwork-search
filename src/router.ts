@@ -46,8 +46,12 @@ export function createAppRouter(history?: RouterHistory) {
   const router = createRouter({ routeTree, history, scrollRestoration: true });
   setHeadingFocusPending(false);
   // A new page, not a new search on the same page: focus moves to its heading.
-  router.subscribe('onBeforeNavigate', ({ fromLocation, pathChanged }) =>
-    setHeadingFocusPending(Boolean(fromLocation) && pathChanged)
+  router.subscribe(
+    'onBeforeNavigate',
+    ({ fromLocation, toLocation, pathChanged }) =>
+      setHeadingFocusPending(
+        Boolean(fromLocation) && pathChanged && !toLocation.state.keepFocus
+      )
   );
   return router;
 }
@@ -59,5 +63,7 @@ declare module '@tanstack/react-router' {
   interface HistoryState {
     /** Set by result cards: the history entry before this one is the results list. */
     fromResults?: boolean;
+    /** Set by Previous / Next: focus stays on the control, not the new page's heading. */
+    keepFocus?: boolean;
   }
 }

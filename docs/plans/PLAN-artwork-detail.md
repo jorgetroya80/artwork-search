@@ -305,7 +305,11 @@ isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNex
     `queries.test.tsx`, `index.ts`.
   - Size: M.
 
-- [ ] **T12: Pager UI**
+- [x] **T12: Pager UI**
+  - Done 2026-12-07. Disabled controls are `<button aria-disabled="true">` (focusable, announced
+    as dimmed). Previous / Next navigate with history state `keepFocus: true`, and the router
+    then skips the move to `<h1>`, so keyboard users can press Next again without tabbing back.
+    The stage takes `previousControl` / `nextControl` slots; the page builds them.
   - `ArtworkPager` with two looks: desktop 56 px square arrow links in the stage slots
     (`aria-label` "Previous artwork" / "Next artwork"), phone sticky bottom
     `<nav aria-label="Browse results">` with "Previous" / "Next". Disabled = non-link with

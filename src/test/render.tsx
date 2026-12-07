@@ -46,8 +46,11 @@ export function renderWithClient(ui: ReactElement) {
 }
 
 /** Renders the app's routes at `path`, on a memory history and a fresh test QueryClient. */
-export async function renderWithRouter(path: string) {
-  const { queryClient, wrapper } = createWrapper();
+export async function renderWithRouter(
+  path: string,
+  { queryClient: client }: { queryClient?: QueryClient } = {}
+) {
+  const { queryClient, wrapper } = createWrapper(client);
   const router = createAppRouter(
     createMemoryHistory({ initialEntries: [path] })
   );
