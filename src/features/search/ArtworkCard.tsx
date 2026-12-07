@@ -78,6 +78,7 @@ function ArtworkCardContent({ artwork, searchTerm }: ArtworkCardContentProps) {
         to="/artworks/$id"
         params={{ id: toShortId(artwork.id) }}
         search={{ q: searchTerm }}
+        state={{ fromResults: true }}
         className={`${CARD_CLASSES} focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent`}
       >
         <ArtworkImage src={artwork.thumbnailUrl} alt={artwork.title} />

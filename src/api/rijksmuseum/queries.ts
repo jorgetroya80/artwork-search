@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -34,6 +33,8 @@ export const rijksQueryKeys = {
   search: (params: SearchParams | null) =>
     [...rijksQueryKeys.all, 'search', params] as const,
   artwork: (id: string) => [...rijksQueryKeys.all, 'artwork', id] as const,
+  visibleCount: (params: SearchParams | null) =>
+    [...rijksQueryKeys.all, 'visible-count', params] as const,
   entity: (id: string) => [...rijksQueryKeys.all, 'entity', id] as const,
 };
 
@@ -109,17 +110,21 @@ function toSearchStatus(
   return search.status;
 }
 
-// The batch belongs to one search. A new search starts from the first batch again.
-type VisibleBatch = { searchKey: string; count: number };
-
-function useVisibleBatch(searchKey: string) {
-  const [batch, setBatch] = useState<VisibleBatch>({
-    searchKey,
-    count: PAGE_SIZE,
+// How many artworks each search shows. Kept in the query cache, not component state, so the
+// count outlives the results page (the detail page grows it, Back shows it) and a reload, with
+// a new cache, starts from the first batch again. Never fetched, never stale, never collected.
+function useVisibleBatch(params: SearchParams | null) {
+  const queryClient = useQueryClient();
+  const queryKey = rijksQueryKeys.visibleCount(params);
+  const { data: visibleCount = PAGE_SIZE } = useQuery({
+    queryKey,
+    queryFn: skipToken,
+    initialData: PAGE_SIZE,
+    staleTime: Infinity,
+    gcTime: Infinity,
   });
-  const visibleCount = batch.searchKey === searchKey ? batch.count : PAGE_SIZE;
   const nextCount = visibleCount + PAGE_SIZE;
-  const showNextBatch = () => setBatch({ searchKey, count: nextCount });
+  const showNextBatch = () => queryClient.setQueryData(queryKey, nextCount);
 
   return { visibleCount, nextCount, showNextBatch };
 }
@@ -128,9 +133,7 @@ export function useArtworkSearch(input: SearchInput): ArtworkSearch {
   const params = normalizeSearchInput(input);
   const queryClient = useQueryClient();
   const search = useInfiniteQuery(searchQueryOptions(params));
-  const { visibleCount, nextCount, showNextBatch } = useVisibleBatch(
-    JSON.stringify(params)
-  );
+  const { visibleCount, nextCount, showNextBatch } = useVisibleBatch(params);
 
   const pages = search.data?.pages ?? [];
   const visibleIds = getVisibleIds(pages, visibleCount);

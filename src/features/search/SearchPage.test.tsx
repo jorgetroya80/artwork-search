@@ -289,6 +289,23 @@ describe('SearchPage cards', () => {
   });
 });
 
+describe('SearchPage back from a card', () => {
+  it('goes back in history, so the list keeps its scroll position', async () => {
+    const { router } = await renderPage(23, '/?q=Rembrandt');
+    await waitFor(() => expect(getCardHeadings()).toHaveLength(10));
+    fireEvent.click(screen.getAllByRole('link', { name: /Artwork https:/ })[0]);
+    const backLink = await screen.findByRole('link', {
+      name: 'Back to results: Rembrandt',
+    });
+
+    fireEvent.click(backLink);
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt' });
+    expect(router.history.length).toBe(2);
+  });
+});
+
 describe('SearchPage new search', () => {
   it('replaces the results and starts again from 10 for a new term', async () => {
     await renderPage(23);

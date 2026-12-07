@@ -1,4 +1,6 @@
-import { act, waitFor } from '@testing-library/react';
+import type { PropsWithChildren } from 'react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
@@ -373,6 +375,37 @@ describe('useArtworkSearch, load more', () => {
     await waitFor(() => expect(result.current.isLoadingMore).toBe(true));
     await waitFor(() => expect(result.current.isLoadingMore).toBe(false));
     expect(result.current.artworks).toHaveLength(110);
+  });
+
+  it('keeps the shown count after the results unmount, for the same search', async () => {
+    const { result, unmount, queryClient } = await renderSearch(1423);
+    await loadMore(result, 2);
+    unmount();
+
+    const remounted = renderHook(
+      () => useArtworkSearch({ creator: 'Rembrandt' }),
+      {
+        wrapper: ({ children }: PropsWithChildren) => (
+          <QueryClientProvider client={queryClient}>
+            {children}
+          </QueryClientProvider>
+        ),
+      }
+    );
+
+    expect(remounted.result.current.artworks).toHaveLength(30);
+  });
+
+  it('keeps the shown count of each search when switching back', async () => {
+    const { result, rerender } = await renderSearch(1423);
+    await loadMore(result, 2);
+
+    rerender({ input: { creator: 'Vermeer' } });
+    await waitFor(() => expect(result.current.total).toBe(1423));
+    await loadMore(result);
+    rerender({ input: { creator: 'Rembrandt' } });
+
+    expect(result.current.artworks).toHaveLength(30);
   });
 
   it('starts again from 10 when the input changes', async () => {

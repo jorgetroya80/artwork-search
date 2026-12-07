@@ -56,4 +56,8 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof createAppRouter>;
   }
+  interface HistoryState {
+    /** Set by result cards: the history entry before this one is the results list. */
+    fromResults?: boolean;
+  }
 }

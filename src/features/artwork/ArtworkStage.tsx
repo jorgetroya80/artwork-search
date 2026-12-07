@@ -1,4 +1,5 @@
-import { Link } from '@tanstack/react-router';
+import type { MouseEvent } from 'react';
+import { Link, useLocation, useRouter } from '@tanstack/react-router';
 
 import { toImageUrl, type Artwork } from '../../api/rijksmuseum';
 import { ArrowLeftIcon, SearchIcon } from './icons';
@@ -25,12 +26,25 @@ function StageLink({ q, variant }: { q?: string; variant: 'text' | 'icon' }) {
   const label = q ? 'Back to results' : 'Search the collection';
   const text = q ? `${label}: ${q}` : label;
   const Icon = q ? ArrowLeftIcon : SearchIcon;
+  const router = useRouter();
+  const isFromResults = useLocation({
+    select: (location) => location.state.fromResults === true,
+  });
+
+  // Opened from the results page: going back restores its scroll position. Otherwise (reload,
+  // shared link) the link opens the results as a new page.
+  function handleClick(event: MouseEvent) {
+    if (!q || !isFromResults) return;
+    event.preventDefault();
+    router.history.back();
+  }
 
   return (
     <Link
       to="/"
       search={{ q }}
       aria-label={isText ? undefined : label}
+      onClick={handleClick}
       className={isText ? TEXT_LINK_CLASSES : ICON_LINK_CLASSES}
     >
       <Icon size={isText ? 18 : 22} />

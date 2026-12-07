@@ -264,7 +264,11 @@ with Phase 3.
 
 ### Phase 3: Previous / Next
 
-- [ ] **T10: Visible count that outlives the results page (test first)**
+- [x] **T10: Visible count that outlives the results page (test first)**
+  - Done 2026-12-07. Also found in the browser check: the "Back to results" link pushed a new
+    entry, so the list opened at the top. Result cards now navigate with history state
+    `fromResults: true` (typed in `router.ts`), and with that state the link goes back in
+    history, so scroll restoration applies. T12 must carry the state on Previous / Next.
   - Tests first in `queries.test.tsx`: Load more twice, unmount the hook, mount again with the same
     input → 30 visible; a different search starts at 10; a new QueryClient (reload) starts at 10.
   - `rijksQueryKeys.visibleCount(params)`; `useVisibleBatch` reads it with `useQuery`
