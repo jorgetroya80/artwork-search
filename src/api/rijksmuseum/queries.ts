@@ -59,9 +59,13 @@ export const artworkQueryOptions = (queryClient: QueryClient, id: string) =>
     staleTime: COLLECTION_STALE_TIME,
   });
 
-export function useArtwork(id: string) {
+/** `null` (an id that cannot exist) sends no request and stays pending. */
+export function useArtwork(id: string | null) {
   const queryClient = useQueryClient();
-  return useQuery(artworkQueryOptions(queryClient, id));
+  return useQuery({
+    ...artworkQueryOptions(queryClient, id ?? ''),
+    ...(id === null && { queryFn: skipToken }),
+  });
 }
 
 export const searchQueryOptions = (params: SearchParams | null) =>

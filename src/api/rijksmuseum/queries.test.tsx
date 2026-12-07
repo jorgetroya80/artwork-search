@@ -10,7 +10,7 @@ import { generatedSearchHandlers } from '../../test/msw/handlers';
 import { server } from '../../test/msw/server';
 import { renderHookWithClient } from '../../test/render';
 import { SEARCH_URL } from './constants';
-import { RijksApiError } from './errors';
+import { isNotFoundError, RijksApiError } from './errors';
 import { useArtwork, useArtworkSearch } from './queries';
 import type { ArtworkResult, SearchInput } from './types';
 
@@ -42,6 +42,24 @@ afterEach(() => {
 });
 
 describe('useArtwork', () => {
+  it('stays pending and sends no request for a null id', async () => {
+    const { result } = renderHookWithClient(() => useArtwork(null));
+    await act(async () => {});
+
+    expect(result.current.fetchStatus).toBe('idle');
+    expect(requestedUrls).toEqual([]);
+  });
+
+  it('reports an unknown id (API 400) as not found, without retrying', async () => {
+    const unknownId = 'https://id.rijksmuseum.nl/999999999999';
+
+    const { result } = renderHookWithClient(() => useArtwork(unknownId));
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(isNotFoundError(result.current.error)).toBe(true);
+    expect(countRequests(unknownId)).toBe(1);
+  });
+
   it('resolves The Night Watch', async () => {
     const { result } = renderHookWithClient(() => useArtwork(NIGHT_WATCH_ID));
 

@@ -271,20 +271,20 @@ Inline stroke SVGs from the design (24 px viewBox, `stroke="currentColor"`, 2 px
 
 ### Components touched
 
-| File                                                                     | Change                                                                                             |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `package.json`                                                           | `@tanstack/react-router` (pinned exact, as the other deps)                                         |
-| `src/router.ts`                                                          | New: route tree (`/`, `/artworks/$id`, not found), `validateSearch`, scroll restoration            |
-| `src/main.tsx`, `src/App.tsx`                                            | `RouterProvider` inside `QueryClientProvider`                                                      |
-| `src/components/layout/Layout.tsx`                                       | Option to hide the header under `sm`                                                               |
-| `src/features/search/SearchPage.tsx`                                     | Term from `q`; submit navigates                                                                    |
-| `src/features/search/ArtworkCard.tsx`                                    | Success card is a link                                                                             |
-| `src/features/search/FeaturedArtwork.tsx`                                | Figure is a link                                                                                   |
-| `src/features/artwork/*`                                                 | New: `ArtworkPage`, `ArtworkStage`, `ArtworkFacts`, `ArtworkPager`, `MoreByArtist`, `artworkId.ts` |
-| `src/api/rijksmuseum/parse.ts`, `artwork.ts`, `types.ts`, `constants.ts` | New `Artwork` fields and parsers                                                                   |
-| `src/api/rijksmuseum/queries.ts`                                         | Neighbor lookup helper; visible count that survives navigation                                     |
-| `nginx.conf`, `render.yaml`                                              | SPA fallback                                                                                       |
-| `src/test/render.tsx`                                                    | Render with a memory-history router                                                                |
+| File                                                                     | Change                                                                                  |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| `package.json`                                                           | `@tanstack/react-router` (pinned exact, as the other deps)                              |
+| `src/router.ts`                                                          | New: route tree (`/`, `/artworks/$id`, not found), `validateSearch`, scroll restoration |
+| `src/main.tsx`, `src/App.tsx`                                            | `RouterProvider` inside `QueryClientProvider`                                           |
+| `src/components/layout/Layout.tsx`                                       | Option to hide the header under `sm`                                                    |
+| `src/features/search/SearchPage.tsx`                                     | Term from `q`; submit navigates                                                         |
+| `src/features/search/ArtworkCard.tsx`                                    | Success card is a link                                                                  |
+| `src/features/search/FeaturedArtwork.tsx`                                | Figure is a link                                                                        |
+| `src/features/artwork/*`                                                 | New: `ArtworkPage`, `ArtworkStage`, `ArtworkFacts`, `ArtworkPager`, `MoreByArtist`      |
+| `src/api/rijksmuseum/parse.ts`, `artwork.ts`, `types.ts`, `constants.ts` | New `Artwork` fields and parsers                                                        |
+| `src/api/rijksmuseum/queries.ts`                                         | Neighbor lookup helper; visible count that survives navigation                          |
+| `nginx.conf`, `render.yaml`                                              | SPA fallback                                                                            |
+| `src/test/render.tsx`                                                    | Render with a memory-history router                                                     |
 
 ## Tech Stack
 
@@ -315,7 +315,7 @@ src/features/artwork/                → detail page (new feature folder)
   ArtworkFacts.tsx                   → kicker, h1, artist, description, <dl>
   ArtworkPager.tsx                   → Prev/Next links (desktop arrows, phone bottom bar)
   MoreByArtist.tsx                   → link variant section
-  artworkId.ts                       → toRouteId / fromRouteId (URL ⇄ Linked Art id)
+  (ids: toShortId / fromShortId live in src/api/rijksmuseum/ids.ts)
   *.test.tsx                         → next to each component
 src/features/search/                 → search page; term now from the URL
 src/api/rijksmuseum/                 → new Artwork fields, parsers, neighbor helper
@@ -343,10 +343,10 @@ const artworkRoute = createRoute({
 export function ArtworkPage() {
   const { id } = artworkRoute.useParams();
   const { q } = artworkRoute.useSearch();
-  const artworkId = fromRouteId(id);
+  const artworkId = fromShortId(id);
   const { data: artwork, status, error, refetch } = useArtwork(artworkId);
 
-  if (!artworkId || isNotFound(error)) return <ArtworkNotFound q={q} />;
+  if (!artworkId || isNotFoundError(error)) return <ArtworkNotFound q={q} />;
 
   return (
     <Layout hideHeaderOnPhone>
@@ -362,7 +362,7 @@ export function ArtworkPage() {
 }
 ```
 
-`useArtwork` needs an optional-id form (`skipToken` when `fromRouteId` returns `null`); the snippet
+`useArtwork` needs an optional-id form (`skipToken` when `fromShortId` returns `null`); the snippet
 shows the shape, not final code.
 
 ## Testing Strategy
@@ -373,7 +373,7 @@ Vitest + Testing Library + MSW with the existing fixtures. Tests next to the cod
    `object-200107928.json` (`painting`, its English label text, `oil on canvas`,
    `379.5 × 453.5 cm`) and small hand-made objects; missing / malformed parts give `null`, never
    throw.
-2. **Ids (unit):** `toRouteId` / `fromRouteId` round trip; non-digit ids give `null`.
+2. **Ids (unit):** `toShortId` / `fromShortId` round trip; non-digit ids give `null`.
 3. **Neighbors (unit):** first / middle / last visible card; last visible card with and without
    more results; id not in the visible list.
 4. **Routing (component, memory history):**

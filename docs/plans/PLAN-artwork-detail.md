@@ -78,10 +78,10 @@ with Phase 3.
   the URL.
 - **Not found = API 400 or 404.** The real API answers 400 for an unknown object id (checked
   2026-12-07: `https://id.rijksmuseum.nl/999999999999` → 400), and the MSW handler already does the
-  same. `isNotFound(error)` checks `kind === 'http'` and those statuses. Not retried (today's
+  same. `isNotFoundError(error)` checks `kind === 'http'` and those statuses. Not retried (today's
   `isRetryable` already skips 4xx).
-- **Ids:** `toRouteId('https://id.rijksmuseum.nl/200107928')` → `'200107928'`;
-  `fromRouteId('200107928')` → the full id, `null` unless `^\d+$`. `useArtwork(id | null)` uses
+- **Ids:** `toShortId('https://id.rijksmuseum.nl/200107928')` → `'200107928'`;
+  `fromShortId('200107928')` → the full id, `null` unless `^\d+$`. `useArtwork(id | null)` uses
   `skipToken` for `null`, so a bad id makes no request.
 - **Focus and title are router-level.** The root route subscribes to `onResolved`: after any
   navigation except the first load it focuses `main h1` (`tabIndex={-1}`). Each page sets
@@ -166,21 +166,21 @@ with Phase 3.
     `artwork.ts`, `artwork.test.ts`, `src/features/search/ArtworkCard.test.tsx`.
   - Size: M. Independent of Phase 1.
 
-- [ ] **T5: Route ids and optional `useArtwork` (test first)**
-  - `src/features/artwork/artworkId.ts`: `toRouteId`, `fromRouteId`; unit tests (round trip,
-    `abc`, `12a`, empty).
-  - `useArtwork(id: string | null)` with `skipToken`; `isNotFound(error)` in the API layer next to
-    `RijksApiError`; tests for both.
-  - Acceptance: `useArtwork(null)` makes no request (MSW `onUnhandledRequest: 'error'`); existing
-    callers unchanged.
-  - Verify: `pnpm test -- src/api src/features/artwork`.
-  - Files: `src/features/artwork/artworkId.ts`, `artworkId.test.ts`,
-    `src/api/rijksmuseum/queries.ts`, `errors.ts` (+ their tests).
+- [x] **T5: Short ids and optional `useArtwork` (test first)**
+  - `src/api/rijksmuseum/ids.ts`: `toShortId`, `fromShortId`, exported from the barrel. In the API
+    layer, not `features/artwork`, because the Linked Art id format is an API detail (README
+    decision 1). Unit tests: round trip; `''`, `abc`, `12a`, `-1`, `1.5`, `../…` give `null`.
+  - `useArtwork(id: string | null)` with `skipToken`; `isNotFoundError(error)` in `errors.ts`
+    (HTTP 400 or 404); tests for both, including an unknown id answered with 400 and not retried.
+  - Acceptance: `useArtwork(null)` makes no request; existing callers unchanged.
+  - Verify: `pnpm test -- src/api`.
+  - Files: `src/api/rijksmuseum/ids.ts`, `ids.test.ts`, `errors.ts`, `errors.test.ts`,
+    `queries.ts`, `queries.test.tsx`, `index.ts`, `index.test.ts`.
   - Size: S.
 
 - [ ] **T6: `ArtworkPage` and facts (success state)**
   - Route `/artworks/$id` gets `validateSearch` for `q` and the real `ArtworkPage` container:
-    `fromRouteId`, `useArtwork`, variant from `q`.
+    `fromShortId`, `useArtwork`, variant from `q`.
   - `ArtworkFacts`: kicker (`{Type} / {date}`, partial or none), `<h1>`, artist line, English
     description, `<dl>` in spec order with missing rows hidden, "Artists" plural, Collection
     "Rijksmuseum"; phone hides Artist and Date rows (`max-sm:hidden`) and moves description after
@@ -226,7 +226,7 @@ with Phase 3.
 
 - [ ] **T9: Links into the detail page**
   - `ArtworkCard` success state: the whole card is a router `Link` to
-    `/artworks/{toRouteId(id)}?q={q}` (`q` passed from `SearchResults`); `<h2>` stays inside;
+    `/artworks/{toShortId(id)}?q={q}` (`q` passed from `SearchResults`); `<h2>` stays inside;
     focus ring on the link. Skeleton and error cards unchanged.
   - `FeaturedArtwork`: the figure links to `/artworks/200107928` (no `q`).
   - Tests: card link href with `q`; error card has no link; featured link href; clicking a card
