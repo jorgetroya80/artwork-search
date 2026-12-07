@@ -358,7 +358,8 @@ isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNex
     `src/test/msw/handlers.ts` (+ fixture and fixture README).
   - Size: M.
 
-- [ ] **T14: Update README**
+- [x] **T14: Update README**
+  - Done 2026-12-07. Screenshot captured with headless Chrome at 1440 px, scaled to 1100 px wide.
   - **Overview:** add bullets for the detail page (large image, facts, English description),
     Previous / Next through the results, "More by {artist}", and shareable URLs (`/?q=…`,
     `/artworks/{id}`).
