@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
@@ -21,6 +21,22 @@ describe('ArtworkStage, opened from results', () => {
     expect(hrefOf(screen.getByRole('link', { name: 'Back to results' }))).toBe(
       '/?q=Rembrandt'
     );
+  });
+});
+
+describe('ArtworkStage, opened directly with q (reload or shared URL)', () => {
+  it('opens the results as a new page, not by going back in history', async () => {
+    const { router } = await renderWithRouter(
+      '/artworks/200107928?q=Rembrandt'
+    );
+
+    fireEvent.click(
+      screen.getByRole('link', { name: 'Back to results: Rembrandt' })
+    );
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'));
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt' });
+    expect(router.history.length).toBe(2);
   });
 });
 
