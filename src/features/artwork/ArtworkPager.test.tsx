@@ -82,6 +82,20 @@ describe('ArtworkPager', () => {
     expect(document.activeElement).toBe(next);
   });
 
+  it('keeps focus on Next when it turns into the show-more button', async () => {
+    const { router } = await renderDetail(23, 8);
+    const next = await findNext();
+    next.focus();
+
+    fireEvent.click(next);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe(`/artworks/${shortId(9)}`)
+    );
+    const loadingNext = await findLoadingNext();
+    await waitFor(() => expect(document.activeElement).toBe(loadingNext));
+  });
+
   it('shows the next batch from the last shown card, then opens its first card', async () => {
     const { router, queryClient } = await renderDetail(23, 9);
     const next = await findLoadingNext();

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import {
   Link,
   useLocation,
@@ -64,8 +65,35 @@ function useStepTarget(q: string) {
 
 type PagerControlProps = PagerProps & { direction: Direction; look: Look };
 
+const controlKey = (control: Control) =>
+  control.kind === 'link' ? control.id : control.kind;
+
+// Next turns from a link into the show-more button (and back) at the edge of a batch, so the
+// focused element is replaced. After a step from this control, focus moves to its replacement.
+function useKeptFocus(control: Control) {
+  const elementRef = useRef<HTMLElement | null>(null);
+  const hasSteppedRef = useRef(false);
+  const key = controlKey(control);
+
+  useEffect(() => {
+    if (!hasSteppedRef.current) return;
+    hasSteppedRef.current = false;
+    if (document.activeElement === document.body) elementRef.current?.focus();
+  }, [key]);
+
+  return {
+    setElement: (element: HTMLElement | null) => {
+      elementRef.current = element;
+    },
+    markStep: () => {
+      hasSteppedRef.current = true;
+    },
+  };
+}
+
 function PagerControl({ neighbors, q, direction, look }: PagerControlProps) {
   const control = getControl(neighbors, direction);
+  const { setElement, markStep } = useKeptFocus(control);
   const stepTarget = useStepTarget(q);
   const navigate = useNavigate();
   const label = LABELS[direction][look];
@@ -88,6 +116,7 @@ function PagerControl({ neighbors, q, direction, look }: PagerControlProps) {
 
   async function showNextBatchAndStep() {
     if (neighbors.status !== 'ready') return;
+    markStep();
     const nextId = await neighbors.loadNext();
     if (nextId) await navigate(stepTarget(nextId));
   }
@@ -96,6 +125,8 @@ function PagerControl({ neighbors, q, direction, look }: PagerControlProps) {
     return (
       <Link
         {...stepTarget(control.id)}
+        ref={setElement}
+        onClick={markStep}
         aria-label={isArrow ? label : undefined}
         className={className}
       >
@@ -107,6 +138,7 @@ function PagerControl({ neighbors, q, direction, look }: PagerControlProps) {
   const isDisabled = control.kind === 'disabled';
   return (
     <button
+      ref={setElement}
       type="button"
       aria-label={isArrow ? label : undefined}
       aria-disabled={isDisabled || undefined}
