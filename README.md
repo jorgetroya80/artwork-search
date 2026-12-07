@@ -45,9 +45,9 @@ The shared layers never import from features.
 │   ?q= + useArtworkSearch)    │  │   $id, ?q=, useArtwork,  │
 │  ├─ SearchForm               │  │   useArtworkNeighbors)   │
 │  └─ SearchResults            │  │  ├─ ArtworkStage         │
-│      ├─ ArtworkCard          │  │  ├─ ArtworkFacts         │
-│      └─ ErrorMessage         │  │  ├─ ArtworkPager         │
-│ FeaturedArtwork              │  │  └─ MoreByArtist         │
+│      └─ ArtworkCard          │  │  ├─ ArtworkFacts         │
+│ FeaturedArtwork              │  │  ├─ ArtworkPager         │
+│                              │  │  └─ MoreByArtist         │
 └──────────────┬───────────────┘  └─────────────┬────────────┘
                ▼                                ▼
 ┌─ Shared: data ───────────────┐  ┌─ Shared: UI ─────────────┐
@@ -57,22 +57,25 @@ The shared layers never import from features.
 │           useArtworkNeighbors│  │ components/layout        │
 │           useSearchPreview   │  │  Layout · NotFoundPage   │
 │  cache    TanStack Query     │  │  page heading and title  │
-│  fetch    http · parse       │  │  Tailwind design tokens  │
-│  errors   RijksApiError      │  └──────────────────────────┘
-└──────────────┬───────────────┘
+│  fetch    http · parse       │  │ components/collection    │
+│  errors   RijksApiError      │  │  ArtworkImage · dates    │
+└──────────────┬───────────────┘  │  ErrorMessage            │
+               │                  │  Tailwind design tokens  │
+               │                  └──────────────────────────┘
                ▼
         Rijksmuseum API
 ```
 
-| Layer        | Folder                  | Role                                                     |
-| ------------ | ----------------------- | -------------------------------------------------------- |
-| App shell    | `main.tsx`, `router.ts` | Providers, routes and URL search params                  |
-| Feature      | `src/features/search`   | Search page and its domain components                    |
-| Feature      | `src/features/artwork`  | Artwork detail page: stage, facts, Previous / Next       |
-| Shared: data | `src/api/rijksmuseum`   | Server state, fetchers, Linked Art parsing, typed errors |
-| Shared: UI   | `src/components/ui`     | Design system: adapters over Base UI, Tailwind tokens    |
-| Shared: UI   | `src/components/layout` | Page frame, not-found page, page heading focus and title |
-| Tests        | `src/test`              | Test setup, MSW handlers and recorded API fixtures       |
+| Layer        | Folder                      | Role                                                              |
+| ------------ | --------------------------- | ----------------------------------------------------------------- |
+| App shell    | `main.tsx`, `router.ts`     | Providers, routes and URL search params                           |
+| Feature      | `src/features/search`       | Search page and its domain components                             |
+| Feature      | `src/features/artwork`      | Artwork detail page: stage, facts, Previous / Next                |
+| Shared: data | `src/api/rijksmuseum`       | Server state, fetchers, Linked Art parsing, typed errors          |
+| Shared: UI   | `src/components/ui`         | Design system: adapters over Base UI, Tailwind tokens             |
+| Shared: UI   | `src/components/layout`     | Page frame, not-found page, page heading focus and title          |
+| Shared: UI   | `src/components/collection` | Pieces both features show: image frame, dates, API error messages |
+| Tests        | `src/test`                  | Test setup, MSW handlers and recorded API fixtures                |
 
 ### Patterns
 

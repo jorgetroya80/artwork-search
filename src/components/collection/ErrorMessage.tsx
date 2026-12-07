@@ -1,5 +1,5 @@
 import type { RijksApiError } from '../../api/rijksmuseum';
-import { Button } from '../../components/ui';
+import { Button } from '../ui';
 import { getErrorMessage } from './getErrorMessage';
 
 type ErrorMessageProps = {

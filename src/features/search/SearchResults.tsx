@@ -5,10 +5,10 @@ import {
   type ArtworkResult,
   type ArtworkSearch,
 } from '../../api/rijksmuseum';
+import { ErrorMessage } from '../../components/collection/ErrorMessage';
+import { getErrorMessage } from '../../components/collection/getErrorMessage';
 import { Button } from '../../components/ui';
 import { ArtworkCard, ArtworkCardSkeleton } from './ArtworkCard';
-import { ErrorMessage } from './ErrorMessage';
-import { getErrorMessage } from './getErrorMessage';
 
 type SearchResultsProps = {
   search: ArtworkSearch;

@@ -6,8 +6,8 @@ import {
   type Artwork,
   type ArtworkResult,
 } from '../../api/rijksmuseum';
-import { ArtworkImage } from '../search/ArtworkImage';
-import { formatDateRange } from '../search/formatDateRange';
+import { ArtworkImage } from '../../components/collection/ArtworkImage';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 import { ArrowRightIcon } from './icons';
 
 const PREVIEW_SIZE = 4;

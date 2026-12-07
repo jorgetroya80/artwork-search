@@ -7,7 +7,7 @@ import {
 } from '@tanstack/react-router';
 
 import { toShortId, type ArtworkNeighbors } from '../../api/rijksmuseum';
-import { getErrorMessage } from '../search/getErrorMessage';
+import { getErrorMessage } from '../../components/collection/getErrorMessage';
 import { STAGE_LINK_CLASSES } from './ArtworkStage';
 import { ArrowLeftIcon, ArrowRightIcon } from './icons';
 

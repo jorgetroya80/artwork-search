@@ -5,9 +5,9 @@ import {
   type Artwork,
   type ArtworkResult,
 } from '../../api/rijksmuseum';
+import { ArtworkImage } from '../../components/collection/ArtworkImage';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 import { Button } from '../../components/ui';
-import { ArtworkImage } from './ArtworkImage';
-import { formatDateRange } from './formatDateRange';
 
 const CARD_CLASSES = 'flex h-full flex-col';
 const BODY_CLASSES = 'flex flex-col gap-1 border-t border-fg p-3';

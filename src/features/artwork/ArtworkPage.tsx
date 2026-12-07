@@ -6,11 +6,11 @@ import {
   useArtwork,
   useArtworkNeighbors,
 } from '../../api/rijksmuseum';
+import { ErrorMessage } from '../../components/collection/ErrorMessage';
 import { Layout } from '../../components/layout/Layout';
 import { NotFoundPage } from '../../components/layout/NotFoundPage';
 import { useDocumentTitle } from '../../components/layout/useDocumentTitle';
 import { usePageHeading } from '../../components/layout/usePageHeading';
-import { ErrorMessage } from '../search/ErrorMessage';
 import { ArtworkFacts } from './ArtworkFacts';
 import { PagerArrow, PagerBar, PagerError } from './ArtworkPager';
 import { ArtworkStage } from './ArtworkStage';

@@ -1,7 +1,7 @@
 import type { Ref } from 'react';
 
 import type { Artwork } from '../../api/rijksmuseum';
-import { formatDateRange } from '../search/formatDateRange';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 
 const COLLECTION = 'Rijksmuseum';
 

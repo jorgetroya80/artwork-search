@@ -6,7 +6,7 @@ import {
   useArtwork,
   type Artwork,
 } from '../../api/rijksmuseum';
-import { formatDateRange } from './formatDateRange';
+import { formatDateRange } from '../../components/collection/formatDateRange';
 
 // The entity id fetchArtwork expects: the Rijksmuseum object URL, not the bare object number.
 export const FEATURED_ARTWORK_ID = 'https://id.rijksmuseum.nl/200107928';

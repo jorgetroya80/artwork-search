@@ -180,8 +180,9 @@ with Phase 3.
 
 - [x] **T6: `ArtworkPage` and facts (success state)**
   - Done 2026-12-07. Layout: column on phone (title, facts, description), one column with the
-    description above the facts from `sm`, and a `[1fr_360px]` grid from `lg`. `formatDateRange` is
-    imported from `features/search` (one shared helper; moving it is out of scope).
+    description above the facts from `sm`, and a `[1fr_360px]` grid from `lg`. `formatDateRange`,
+    `ArtworkImage`, `ErrorMessage` and `getErrorMessage` moved to `src/components/collection/` after
+    review, so neither feature imports the other.
   - Route `/artworks/$id` gets `validateSearch` for `q` and the real `ArtworkPage` container:
     `fromShortId`, `useArtwork`, variant from `q`.
   - `ArtworkFacts`: kicker (`{Type} / {date}`, partial or none), `<h1>`, artist line, English
