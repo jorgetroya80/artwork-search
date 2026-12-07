@@ -127,7 +127,7 @@ with Phase 3.
     `src/features/search/SearchPage.test.tsx`.
   - Size: S.
 
-- [ ] **T3: SPA fallback for deep links**
+- [x] **T3: SPA fallback for deep links**
   - `nginx.conf`: `location / { try_files $uri $uri/ /index.html; }` and
     `location /assets/ { try_files $uri =404; }` (no `add_header` inside, so the server-level
     headers stay).

@@ -27,6 +27,11 @@ services:
       # Theme name from src/themes. Changing it changes the live site's theme on the next deploy
       - key: VITE_THEME
         value: modern
+    # App routes (/artworks/…, /?q=…) are client-side. Render rewrites only paths with no file
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
     # Same headers as nginx.conf
     headers:
       - path: /*
