@@ -272,7 +272,7 @@ Inline stroke SVGs from the design (24 px viewBox, `stroke="currentColor"`, 2 px
 | File                                                                     | Change                                                                                             |
 | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
 | `package.json`                                                           | `@tanstack/react-router` (pinned exact, as the other deps)                                         |
-| `src/router.tsx`                                                         | New: route tree (`/`, `/artworks/$id`, not found), `validateSearch`, scroll restoration            |
+| `src/router.ts`                                                          | New: route tree (`/`, `/artworks/$id`, not found), `validateSearch`, scroll restoration            |
 | `src/main.tsx`, `src/App.tsx`                                            | `RouterProvider` inside `QueryClientProvider`                                                      |
 | `src/components/layout/Layout.tsx`                                       | Option to hide the header under `sm`                                                               |
 | `src/features/search/SearchPage.tsx`                                     | Term from `q`; submit navigates                                                                    |
@@ -306,7 +306,7 @@ curl -sI http://localhost:8080/assets/missing.js | head -1      # expect 404
 ## Project Structure
 
 ```
-src/router.tsx                       → route tree, search param validation
+src/router.ts                       → route tree, search param validation
 src/features/artwork/                → detail page (new feature folder)
   ArtworkPage.tsx                    → container: reads $id and q, picks variant and state
   ArtworkStage.tsx                   → dark stage: top link, image, desktop Prev/Next
@@ -327,7 +327,7 @@ As in the rest of the project: container / presentational split, semantic tokens
 memoization (React Compiler), comments only where the reason is not obvious, exact-pinned deps.
 
 ```tsx
-// src/router.tsx
+// src/router.ts
 const artworkRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/artworks/$id',

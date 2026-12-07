@@ -1,7 +1,7 @@
 # Plan: Artwork detail page (Detail B — immersive)
 
 - Created: 2026-12-07
-- Status: **approved** 2026-12-07, not started
+- Status: **in progress** (approved 2026-12-07)
 - Spec: [SPEC-artwork-detail.md](../specs/SPEC-artwork-detail.md) (approved 2026-12-07)
 
 The task list lives in this file. Check off tasks here as they are done.
@@ -55,11 +55,14 @@ with Phase 3.
 
 ## Architecture decisions
 
-- **Code-based route tree in `src/router.tsx`** (spec assumption 1). No file-based routing, no Vite
-  plugin, no codegen. The module exports `routeTree` and `createAppRouter({ history })`, so tests
-  build the same tree on a memory history. Type registration (`declare module
+- **Code-based route tree in `src/router.ts`** (spec assumption 1). No file-based routing, no Vite
+  plugin, no codegen. The module exports `createAppRouter(history?)`, so tests build the same tree
+  on a memory history. Pages read params with `useParams({ from: '/artworks/$id' })`, not the route
+  object, to avoid a router ↔ page import cycle. Type registration (`declare module
 '@tanstack/react-router' { interface Register … }`) lives there too.
-- **`@tanstack/react-router` `1.171.0`, pinned exact** like every other dependency. Peer
+- **`@tanstack/react-router` `1.170.46`, pinned exact** like every other dependency. `1.171.0` was
+  refused by the `minimumReleaseAge` supply-chain policy (published 2026-12-05); `1.170.46` is the
+  newest version that passes it. Bump once 1.171 matures. Peer
   dependencies accept React 19.
 - **Components read data through hooks, not route loaders.** Same as today (`useArtwork`,
   `useArtworkSearch`); loaders that block rendering are "ask first" in the spec. Neighbor prefetch
@@ -91,9 +94,9 @@ with Phase 3.
 
 ### Phase 1: Routing foundation
 
-- [ ] **T1: Router, route tree and test helper**
-  - `pnpm add @tanstack/react-router@1.171.0 --save-exact`.
-  - `src/router.tsx`: root route (renders `<Outlet />`), index route `/` with `SearchPage`,
+- [x] **T1: Router, route tree and test helper**
+  - `pnpm add @tanstack/react-router@1.170.46` (see Architecture decisions for the version).
+  - `src/router.ts`: root route (renders `<Outlet />`), index route `/` with `SearchPage`,
     `/artworks/$id` with a placeholder `ArtworkPage` (`<h1>` with the id), `notFoundComponent`
     inside `Layout` with a link to `/`; `scrollRestoration: true`.
   - `src/main.tsx`: `RouterProvider` inside `QueryClientProvider`. `src/App.tsx` removed (only
@@ -104,7 +107,7 @@ with Phase 3.
     the not-found page; `/artworks/200107928` shows the placeholder.
   - Verify: `pnpm lint && pnpm test && pnpm build`; `pnpm start`, open `/`, `/artworks/200107928`,
     `/x`.
-  - Files: `package.json`, `pnpm-lock.yaml`, `src/router.tsx`, `src/main.tsx`, `src/App.tsx`,
+  - Files: `package.json`, `pnpm-lock.yaml`, `src/router.ts`, `src/main.tsx`, `src/App.tsx`,
     `src/test/render.tsx`, `src/test/smoke.test.ts` if it imports `App`.
   - Size: M. Highest risk (new dependency, test setup), so first.
 
@@ -117,7 +120,7 @@ with Phase 3.
     `navigate({ search: { q: term } })`; draft `useState(q ?? '')`. Focus restoration logic stays.
   - Acceptance: tests pass; reloading `/?q=Rembrandt` in the browser shows the same search.
   - Verify: `pnpm test -- src/features/search`; manual reload.
-  - Files: `src/router.tsx`, `src/features/search/SearchPage.tsx`,
+  - Files: `src/router.ts`, `src/features/search/SearchPage.tsx`,
     `src/features/search/SearchPage.test.tsx`.
   - Size: S.
 
@@ -180,7 +183,7 @@ with Phase 3.
     6 facts in order; new fixture shows its description; missing type shows date only.
   - Acceptance: tests pass; desktop body matches the `ModernDetailB` body at 1440 px.
   - Verify: `pnpm test -- src/features/artwork`; `pnpm start`, `/artworks/200107928`.
-  - Files: `src/router.tsx`, `src/features/artwork/ArtworkPage.tsx`, `ArtworkFacts.tsx`,
+  - Files: `src/router.ts`, `src/features/artwork/ArtworkPage.tsx`, `ArtworkFacts.tsx`,
     `ArtworkFacts.test.tsx`, `ArtworkPage.test.tsx`.
   - Size: M.
 
@@ -211,7 +214,7 @@ with Phase 3.
     `ArtworkPage`.
   - Acceptance: tests pass; keyboard-only walk lands on the new `<h1>` each time.
   - Verify: `pnpm test`; manual keyboard check with VoiceOver on.
-  - Files: `src/router.tsx`, `src/features/artwork/ArtworkPage.tsx`, `ArtworkNotFound.tsx`,
+  - Files: `src/router.ts`, `src/features/artwork/ArtworkPage.tsx`, `ArtworkNotFound.tsx`,
     `ArtworkPage.test.tsx`, `src/features/search/SearchPage.tsx`.
   - Size: M.
 
@@ -314,7 +317,7 @@ with Phase 3.
     Previous / Next through the results, "More by {artist}", and shareable URLs (`/?q=…`,
     `/artworks/{id}`).
   - **Architecture:** diagram gets the router in the app shell (`main.tsx` with
-    `RouterProvider`, `router.tsx` route tree; `App.tsx` removed if T1 removed it) and a new
+    `RouterProvider`, `router.ts` route tree; `App.tsx` removed if T1 removed it) and a new
     `features/artwork` box (`ArtworkPage` container, `ArtworkStage`, `ArtworkFacts`,
     `ArtworkPager`, `MoreByArtist`); layer table gets the `src/features/artwork` row and the new
     app shell files.

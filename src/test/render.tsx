@@ -1,8 +1,10 @@
 import type { PropsWithChildren, ReactElement } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
 import { render, renderHook } from '@testing-library/react';
 
 import { createQueryClient } from '../api/rijksmuseum/queryClient';
+import { createAppRouter } from '../router';
 
 /** The production QueryClient, without waiting between retries. */
 function createTestQueryClient() {
@@ -34,4 +36,18 @@ export function renderHookWithClient<TResult, TProps>(
 export function renderWithClient(ui: ReactElement) {
   const { queryClient, wrapper } = createWrapper();
   return { queryClient, ...render(ui, { wrapper }) };
+}
+
+/** Renders the app's routes at `path`, on a memory history and a fresh test QueryClient. */
+export async function renderWithRouter(path: string) {
+  const { queryClient, wrapper } = createWrapper();
+  const router = createAppRouter(
+    createMemoryHistory({ initialEntries: [path] })
+  );
+  await router.load();
+  return {
+    queryClient,
+    router,
+    ...render(<RouterProvider router={router} />, { wrapper }),
+  };
 }
