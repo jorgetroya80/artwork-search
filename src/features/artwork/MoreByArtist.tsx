@@ -70,22 +70,28 @@ function SeeAllLink({
   );
 }
 
-function WorkList({
-  artworks,
-  artist,
-}: {
-  artworks: ArtworkResult[];
-  artist: string;
-}) {
+const WorkSkeleton = () => (
+  <div className="aspect-4/3 w-full bg-bg-subtle motion-safe:animate-pulse" />
+);
+
+type WorkListProps = { artworks: ArtworkResult[]; artist: string };
+
+function WorkList({ artworks, artist }: WorkListProps) {
+  // Failed works are left out, so the phone limit counts the works shown.
+  const shown = artworks.filter((result) => result.status !== 'error');
+  const isLoading = shown.some((result) => result.status === 'pending');
+
   return (
-    <ul className={GRID_CLASSES}>
-      {artworks.map((result, index) =>
-        result.status === 'success' ? (
-          <li key={result.id} className={itemClasses(index)}>
+    <ul aria-busy={isLoading || undefined} className={GRID_CLASSES}>
+      {shown.map((result, index) => (
+        <li key={result.id} className={itemClasses(index)}>
+          {result.status === 'success' ? (
             <WorkCard artwork={result.artwork} artist={artist} />
-          </li>
-        ) : null
-      )}
+          ) : (
+            <WorkSkeleton />
+          )}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -95,7 +101,7 @@ function SkeletonList() {
     <ul aria-busy className={GRID_CLASSES}>
       {SKELETON_KEYS.map((key, index) => (
         <li key={key} className={itemClasses(index)}>
-          <div className="aspect-4/3 w-full bg-bg-subtle motion-safe:animate-pulse" />
+          <WorkSkeleton />
         </li>
       ))}
     </ul>
@@ -109,7 +115,8 @@ export function MoreByArtist({ artwork }: { artwork: Artwork }) {
     { creator: artist },
     { limit: PREVIEW_SIZE, excludeId: artwork.id }
   );
-  const isEmpty = preview.status === 'success' && preview.artworks.length === 0;
+  const hasWorks = preview.artworks.some(({ status }) => status !== 'error');
+  const isEmpty = preview.status === 'success' && !hasWorks;
 
   if (!artist || preview.status === 'error' || isEmpty) return null;
 

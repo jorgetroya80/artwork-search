@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import { delay, http, HttpResponse } from 'msw';
 import { describe, expect, it } from 'vitest';
 
-import { SEARCH_URL } from '../../api/rijksmuseum/constants';
+import { ENTITY_URL_PREFIX, SEARCH_URL } from '../../api/rijksmuseum/constants';
 import nightWatch from '../../test/fixtures/object-200107928.json';
 import { generatedObjectId } from '../../test/msw/factories';
 import { generatedSearchHandlers } from '../../test/msw/handlers';
@@ -13,6 +13,7 @@ const NIGHT_WATCH_ID = 'https://id.rijksmuseum.nl/200107928';
 const ARTIST_Q = 'Rembrandt+van+Rijn';
 
 const shortId = (id: string) => id.split('/').at(-1);
+const GENERATED_WORK_IDS = new Set([0, 1, 2, 3, 4].map(generatedObjectId));
 
 // The first search result is the Night Watch itself, then five generated works.
 const serveArtistSearch = () =>
@@ -22,7 +23,7 @@ const serveArtistSearch = () =>
         partOf: { totalItems: 6 },
         orderedItems: [
           { id: NIGHT_WATCH_ID },
-          ...[0, 1, 2, 3, 4].map((index) => ({ id: generatedObjectId(index) })),
+          ...[...GENERATED_WORK_IDS].map((id) => ({ id })),
         ],
       })
     ),
@@ -83,6 +84,44 @@ describe('MoreByArtist', () => {
 
     const section = await findSection();
     expect(within(section).getByRole('list', { busy: true })).toBeDefined();
+  });
+
+  it('shows a skeleton for each work that is still loading', async () => {
+    serveArtistSearch();
+    server.use(
+      http.get(`${ENTITY_URL_PREFIX}:id`, ({ request }) =>
+        GENERATED_WORK_IDS.has(request.url) ? delay('infinite') : undefined
+      )
+    );
+    const { queryClient } = await renderWithRouter('/artworks/200107928');
+
+    const section = await findSection();
+    // Past the search itself, which shows its own skeletons.
+    await waitFor(() =>
+      expect(
+        queryClient.isFetching({ queryKey: ['rijksmuseum', 'search'] })
+      ).toBe(0)
+    );
+    expect(within(section).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(section).queryAllByRole('heading', { level: 3 })).toEqual([]);
+  });
+
+  it('is not shown, with no alert, when every work fails to load', async () => {
+    serveArtistSearch();
+    server.use(
+      http.get(`${ENTITY_URL_PREFIX}:id`, ({ request }) =>
+        GENERATED_WORK_IDS.has(request.url)
+          ? new HttpResponse(null, { status: 404 })
+          : undefined
+      )
+    );
+    await renderWithRouter('/artworks/200107928');
+    await findSection();
+
+    await waitFor(() =>
+      expect(screen.queryByRole('region', { name: /^More by/ })).toBeNull()
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('is not shown when the visitor came from a search', async () => {
