@@ -141,16 +141,22 @@ function useVisibleBatch(params: SearchParams | null) {
 // The ids a search shows, and how to show more. Shared by the results list and the detail
 // page's Previous / Next, which needs the ids but not the artworks behind them.
 function useSearchList(params: SearchParams | null) {
+  const queryClient = useQueryClient();
   const search = useInfiniteQuery(searchQueryOptions(params));
   const { visibleCount, nextCount, showNextBatch } = useVisibleBatch(params);
   const pages = search.data?.pages ?? [];
   const hasMore = hasMoreResults(pages, visibleCount);
+  // Read live: `search.isFetching` is not read while rendering, so React Query does not update it.
+  const isSearchFetching = () =>
+    queryClient.isFetching({ queryKey: rijksQueryKeys.search(params) }) > 0;
 
   /** Shows the next batch; resolves with the loaded pages, or `null` when nothing was added. */
   async function loadMore() {
-    if (!hasMore || search.isFetching) return null;
+    if (!hasMore) return null;
     let loadedPages = pages;
     if (needsNextApiPage(pages, nextCount)) {
+      // A page or a refetch is already loading; a second fetch would not add a page.
+      if (isSearchFetching()) return null;
       const result = await search.fetchNextPage({ cancelRefetch: false });
       if (!result.data || result.isError) return null;
       loadedPages = result.data.pages;

@@ -6,7 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import {
   generatedObjectId,
+  makeSearchPage,
   nightWatchWithoutNotation,
+  pageIndexFromToken,
 } from '../../test/msw/factories';
 import { generatedSearchHandlers } from '../../test/msw/handlers';
 import { server } from '../../test/msw/server';
@@ -412,6 +414,40 @@ describe('useArtworkSearch, load more', () => {
     rerender({ input: { creator: 'Rembrandt' } });
 
     expect(result.current.artworks).toHaveLength(30);
+  });
+
+  it('shows the next batch from loaded ids during a background refetch', async () => {
+    const { result, queryClient } = await renderSearch(1423);
+    server.use(http.get(SEARCH_URL, () => delay('infinite')));
+    act(() => result.current.retry());
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
+
+    act(() => result.current.loadMore());
+
+    await waitFor(() => expect(result.current.artworks).toHaveLength(20));
+  });
+
+  it('ignores a call that needs a new page while a refetch runs, then adds one batch', async () => {
+    const { result, queryClient } = await renderSearch(1423);
+    await loadMore(result, 9);
+    server.use(
+      http.get(SEARCH_URL, async ({ request }) => {
+        await delay(50);
+        const token = new URL(request.url).searchParams.get('pageToken');
+        return HttpResponse.json(
+          makeSearchPage({ total: 1423, pageIndex: pageIndexFromToken(token) })
+        );
+      })
+    );
+    act(() => result.current.retry());
+    await waitFor(() => expect(queryClient.isFetching()).toBeGreaterThan(0));
+
+    act(() => result.current.loadMore());
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    expect(result.current.artworks).toHaveLength(100);
+
+    await loadMore(result);
+    expect(result.current.artworks).toHaveLength(110);
   });
 
   it('starts again from 10 when the input changes', async () => {
