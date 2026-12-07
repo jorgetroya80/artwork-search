@@ -16,7 +16,7 @@ describe('routes', () => {
     await renderWithRouter('/artworks/200107928');
 
     expect(
-      screen.getByRole('heading', { level: 1, name: /200107928/ })
+      await screen.findByRole('heading', { level: 1, name: /^The Night Watch/ })
     ).toBeDefined();
   });
 
