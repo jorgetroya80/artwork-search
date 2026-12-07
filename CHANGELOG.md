@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/jorgetroya80/artwork-search/compare/v0.6.0...v0.7.0) (2026-12-07)
+
+
+### Features
+
+* add artwork detail page ([#24](https://github.com/jorgetroya80/artwork-search/issues/24)) ([eb4c12f](https://github.com/jorgetroya80/artwork-search/commit/eb4c12f50d741e48fab189b601ce2486671a1860))
+
 ## [0.6.0](https://github.com/jorgetroya80/artwork-search/compare/v0.5.0...v0.6.0) (2026-10-12)
 
 
