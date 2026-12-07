@@ -210,6 +210,16 @@ describe('SearchPage URL', () => {
     expect(searchUrls[0].searchParams.get('creator')).toBe('Rembrandt');
   });
 
+  it('reads a number q as text (the router parses ?q=1642 as a number)', async () => {
+    await renderPage(23, '/?q=1642');
+
+    expect(await screen.findByText('Showing 10 of 23 results')).toBeDefined();
+    expect(
+      screen.getByRole('heading', { level: 2, name: '1642' })
+    ).toBeDefined();
+    expect(searchUrls[0].searchParams.get('creator')).toBe('1642');
+  });
+
   it('starts the input with the term from q', async () => {
     await renderPage(23, '/?q=Rembrandt');
 
