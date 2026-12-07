@@ -129,29 +129,46 @@ function useVisibleBatch(params: SearchParams | null) {
   return { visibleCount, nextCount, showNextBatch };
 }
 
+// The ids a search shows, and how to show more. Shared by the results list and the detail
+// page's Previous / Next, which needs the ids but not the artworks behind them.
+function useSearchList(params: SearchParams | null) {
+  const search = useInfiniteQuery(searchQueryOptions(params));
+  const { visibleCount, nextCount, showNextBatch } = useVisibleBatch(params);
+  const pages = search.data?.pages ?? [];
+  const hasMore = hasMoreResults(pages, visibleCount);
+
+  /** Shows the next batch; resolves with the loaded pages, or `null` when nothing was added. */
+  async function loadMore() {
+    if (!hasMore || search.isFetching) return null;
+    let loadedPages = pages;
+    if (needsNextApiPage(pages, nextCount)) {
+      const result = await search.fetchNextPage({ cancelRefetch: false });
+      if (!result.data || result.isError) return null;
+      loadedPages = result.data.pages;
+    }
+    showNextBatch();
+    return loadedPages;
+  }
+
+  return {
+    search,
+    pages,
+    visibleIds: getVisibleIds(pages, visibleCount),
+    hasMore,
+    loadMore,
+  };
+}
+
 export function useArtworkSearch(input: SearchInput): ArtworkSearch {
   const params = normalizeSearchInput(input);
   const queryClient = useQueryClient();
-  const search = useInfiniteQuery(searchQueryOptions(params));
-  const { visibleCount, nextCount, showNextBatch } = useVisibleBatch(params);
-
-  const pages = search.data?.pages ?? [];
-  const visibleIds = getVisibleIds(pages, visibleCount);
+  const { search, pages, visibleIds, hasMore, loadMore } =
+    useSearchList(params);
   const artworkQueries = useQueries({
     queries: visibleIds.map((id) => artworkQueryOptions(queryClient, id)),
   });
   const total = pages[0]?.total ?? null;
-  const hasMore = hasMoreResults(pages, visibleCount);
   const status = toSearchStatus(params !== null, search);
-
-  async function loadMore() {
-    if (!hasMore || search.isFetching) return;
-    if (needsNextApiPage(pages, nextCount)) {
-      const result = await search.fetchNextPage({ cancelRefetch: false });
-      if (result.isError) return;
-    }
-    showNextBatch();
-  }
 
   return {
     status,
