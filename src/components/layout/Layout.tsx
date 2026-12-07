@@ -1,12 +1,20 @@
 import type { PropsWithChildren, ReactNode } from 'react';
 
-type LayoutProps = PropsWithChildren<{ toolbar?: ReactNode }>;
+type LayoutProps = PropsWithChildren<{
+  toolbar?: ReactNode;
+  /** For pages that draw their own wordmark on phones. */
+  hideHeaderOnPhone?: boolean;
+}>;
 
-export function Layout({ toolbar, children }: LayoutProps) {
+export function Layout({ toolbar, hideHeaderOnPhone, children }: LayoutProps) {
   return (
     <div className="flex min-h-screen flex-col">
       <div className="contents sm:sticky sm:top-0 sm:z-10 sm:block sm:bg-bg">
-        <header className="flex items-center gap-2 border-b border-fg px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-[18px]">
+        <header
+          className={`flex items-center gap-2 border-b border-fg px-4 py-3.5 sm:gap-3 sm:px-6 sm:py-[18px] ${
+            hideHeaderOnPhone ? 'max-sm:hidden' : ''
+          }`}
+        >
           <span aria-hidden className="size-3 bg-mark sm:size-3.5" />
           <span className="font-sans text-base font-extrabold tracking-wide uppercase sm:text-[18px]">
             Artwork Search

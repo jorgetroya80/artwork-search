@@ -34,6 +34,16 @@ describe('Layout', () => {
     );
   });
 
+  it('can hide the header on phones', () => {
+    render(
+      <Layout hideHeaderOnPhone>
+        <p>content</p>
+      </Layout>
+    );
+
+    expect(screen.getByRole('banner').className).toContain('max-sm:hidden');
+  });
+
   it('renders an optional toolbar slot', () => {
     render(
       <Layout toolbar={<p>toolbar content</p>}>

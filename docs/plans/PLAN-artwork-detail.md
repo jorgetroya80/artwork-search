@@ -196,7 +196,10 @@ with Phase 3.
     `ArtworkFacts.test.tsx`, `ArtworkPage.test.tsx`.
   - Size: M.
 
-- [ ] **T7: Stage and phone header**
+- [x] **T7: Stage and phone header**
+  - Done 2026-12-07. No empty pager slots yet: T12 adds the arrows beside the image, so the
+    image is full width until then. Stage links get `outline-bg` focus and `bg-subtle` hover,
+    because the default `accent` outline is invisible on the `fg` stage.
   - `ArtworkStage`: full-width `bg-fg text-bg` band; top row link: with `q` "Back to results: {q}"
     to `/?q=…`, without `q` "Search the collection" to `/` (icons from the design, inline SVG);
     image via `toImageUrl(…, DETAIL_IMAGE_WIDTH = 1600)`, `object-contain`, 640 px / 420 px, `alt`
