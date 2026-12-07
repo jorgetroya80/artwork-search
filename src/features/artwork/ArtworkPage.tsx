@@ -16,6 +16,7 @@ import { PagerArrow, PagerBar, PagerError } from './ArtworkPager';
 import { ArtworkStage } from './ArtworkStage';
 import { MoreByArtist } from './MoreByArtist';
 
+const NOT_FOUND_TITLE = 'Artwork not found';
 const SKELETON_BAR_CLASSES = 'bg-bg-subtle motion-safe:animate-pulse';
 
 function ArtworkSkeleton() {
@@ -42,12 +43,13 @@ export function ArtworkPage() {
   const neighbors = useArtworkNeighbors(q, artworkId ?? '');
   // Shown while the search loads (disabled) and when the artwork is among the shown cards.
   const pagerQ = q && neighbors.status !== 'absent' ? q : null;
-  useDocumentTitle(artwork?.title);
+  // Set here, not only in NotFoundPage: this page's effect runs after its child's.
+  useDocumentTitle(isNotFound ? NOT_FOUND_TITLE : artwork?.title);
 
   if (isNotFound) {
     return (
       <NotFoundPage
-        title="Artwork not found"
+        title={NOT_FOUND_TITLE}
         message="The collection has no artwork with this id."
         q={q}
       />

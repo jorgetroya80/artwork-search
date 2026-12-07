@@ -101,6 +101,7 @@ describe('ArtworkPage not found', () => {
     ).toBeDefined();
     await act(async () => {});
     expect(requestedUrls).toEqual([]);
+    expect(document.title).toBe('Artwork not found — Artwork Search');
   });
 });
 
