@@ -1,6 +1,11 @@
 import type { PropsWithChildren, ReactElement } from 'react';
 import { QueryClientProvider } from '@tanstack/react-query';
-import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
+import {
+  createMemoryHistory,
+  createRootRoute,
+  createRouter,
+  RouterProvider,
+} from '@tanstack/react-router';
 import { render, renderHook } from '@testing-library/react';
 
 import { createQueryClient } from '../api/rijksmuseum/queryClient';
@@ -44,6 +49,21 @@ export async function renderWithRouter(path: string) {
   const router = createAppRouter(
     createMemoryHistory({ initialEntries: [path] })
   );
+  await router.load();
+  return {
+    queryClient,
+    router,
+    ...render(<RouterProvider router={router} />, { wrapper }),
+  };
+}
+
+/** Renders UI inside a bare router at `/`, for components that contain router links. */
+export async function renderInRouter(ui: ReactElement) {
+  const { queryClient, wrapper } = createWrapper();
+  const router = createRouter({
+    routeTree: createRootRoute({ component: () => ui }),
+    history: createMemoryHistory({ initialEntries: ['/'] }),
+  });
   await router.load();
   return {
     queryClient,

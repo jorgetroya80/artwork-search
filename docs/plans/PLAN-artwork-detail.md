@@ -236,7 +236,9 @@ with Phase 3.
     `ArtworkPage.test.tsx`, `src/features/search/SearchPage.tsx`.
   - Size: M.
 
-- [ ] **T9: Links into the detail page**
+- [x] **T9: Links into the detail page**
+  - Done 2026-12-07. `ArtworkCard` takes a required `searchTerm`; card tests render through a new
+    `renderInRouter(ui)` helper (a bare router at `/`).
   - `ArtworkCard` success state: the whole card is a router `Link` to
     `/artworks/{toShortId(id)}?q={q}` (`q` passed from `SearchResults`); `<h2>` stays inside;
     focus ring on the link. Skeleton and error cards unchanged.

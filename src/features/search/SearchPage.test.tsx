@@ -275,6 +275,20 @@ describe('SearchPage URL', () => {
   });
 });
 
+describe('SearchPage cards', () => {
+  it('opens the detail page of a card, keeping the search term', async () => {
+    const { router } = await renderPage(23, '/?q=Rembrandt');
+    await waitFor(() => expect(getCardHeadings()).toHaveLength(10));
+
+    fireEvent.click(screen.getAllByRole('link', { name: /Artwork https:/ })[0]);
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toMatch(/^\/artworks\/\d+$/)
+    );
+    expect(router.state.location.search).toEqual({ q: 'Rembrandt' });
+  });
+});
+
 describe('SearchPage new search', () => {
   it('replaces the results and starts again from 10 for a new term', async () => {
     await renderPage(23);
