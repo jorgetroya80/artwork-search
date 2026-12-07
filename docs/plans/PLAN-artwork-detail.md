@@ -139,7 +139,9 @@ with Phase 3.
   - Files: `nginx.conf`, `render.yaml`.
   - Size: XS. Independent of T1/T2.
 
-- [ ] **Checkpoint 1: routing foundation**
+- [x] **Checkpoint 1: routing foundation** (2026-12-07: 225 tests, lines 100 %, statements
+      92.4 %; Docker curls pass; JS bundle 299.5 → 374.5 kB, gzip 95.0 → 120.9 kB, +25.9 kB for the
+      router)
   - `pnpm lint && pnpm test && pnpm build` pass; coverage ≥ 90 %.
   - The app looks and behaves as on `main` at `/`; search, Load more and errors unchanged.
   - Docker deep-link curls as in T3.
