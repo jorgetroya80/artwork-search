@@ -25,6 +25,13 @@ export type Artwork = {
   date: { start: string | null; end: string | null };
   imageUrl: string | null;
   thumbnailUrl: string | null;
+  /** English type of work, e.g. `painting`. */
+  type: string | null;
+  /** English label text from the museum; most objects have one, some do not. */
+  description: string | null;
+  material: string | null;
+  /** `{height} × {width} cm`. */
+  dimensions: string | null;
 };
 
 export type ArtworkResult =

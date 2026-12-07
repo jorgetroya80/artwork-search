@@ -52,7 +52,9 @@ before approving.
    **Out:** the "Full screen" control in the design; it gets its own spec later (maintainer,
    2026-12-07). Its slot stays empty, so adding it later changes no layout.
 4. **Description: English only** (maintainer). If the object has no English description, the
-   paragraph is not rendered. The Night Watch has only a Dutch one, so its page shows none.
+   paragraph is not rendered. The English text is the museum's label text in `subject_of`
+   (found 2026-12-07 during T4: `referred_to_by` descriptions are Dutch only, but 23 of 25
+   Rembrandt works checked have an English label). The Night Watch has one.
 5. **Artwork ids in URLs are the numeric part** of the Linked Art id:
    `https://id.rijksmuseum.nl/200107928` ⇄ `/artworks/200107928`.
 6. **The dark stage uses the existing theme tokens** (maintainer, 2026-12-07): background `fg`,
@@ -169,12 +171,12 @@ Under `sm` (640 px), as in SPEC-modern-museum.
 
 `Artwork` (API layer) gains four fields, parsed from the same object response (no extra requests):
 
-| Field         | Source in the Linked Art object                                                                    | Night Watch         |
-| ------------- | -------------------------------------------------------------------------------------------------- | ------------------- |
-| `type`        | `classified_as[]` entry classified as "Type of Work" (`aat/300435443`), English `notation`         | `painting`          |
-| `description` | `referred_to_by[]` classified as description (`aat/300435452`), language English (`aat/300388277`) | `null` (Dutch only) |
-| `material`    | `referred_to_by[]` classified as materials statement (`aat/300435429`), English                    | `oil on canvas`     |
-| `dimensions`  | `dimension[]` height and width with unit cm, formatted `{h} × {w} cm`; `null` if either is missing | `379.5 × 453.5 cm`  |
+| Field         | Source in the Linked Art object                                                                         | Night Watch                                |
+| ------------- | ------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| `type`        | `classified_as[]` entry classified as "Type of Work" (`aat/300435443`), English `notation`              | `painting`                                 |
+| `description` | `subject_of[]` text in English (`aat/300388277`), its `part` classified as label text (`aat/300048722`) | "Rembrandt’s largest, most famous canvas…" |
+| `material`    | `referred_to_by[]` classified as materials statement (`aat/300435429`), English                         | `oil on canvas`                            |
+| `dimensions`  | `dimension[]` height and width with unit cm, formatted `{h} × {w} cm`; `null` if either is missing      | `379.5 × 453.5 cm`                         |
 
 All four are `string | null`. A missing or malformed part never fails the whole artwork, same as
 today's parsers. The exact AAT ids go in `constants.ts` (`AAT`), checked against the fixtures.
@@ -317,7 +319,7 @@ src/features/artwork/                → detail page (new feature folder)
   *.test.tsx                         → next to each component
 src/features/search/                 → search page; term now from the URL
 src/api/rijksmuseum/                 → new Artwork fields, parsers, neighbor helper
-src/test/fixtures/                   → existing fixtures; add one object with an English description
+src/test/fixtures/                   → existing fixtures (the Night Watch has every new field)
 nginx.conf, render.yaml              → SPA fallback
 ```
 
@@ -368,8 +370,9 @@ shows the shape, not final code.
 Vitest + Testing Library + MSW with the existing fixtures. Tests next to the code.
 
 1. **API (unit):** `type`, `description`, `material`, `dimensions` parsers against
-   `object-200107928.json` (`painting`, `null`, `oil on canvas`, `379.5 × 453.5 cm`) and a new
-   fixture with an English description; missing / malformed parts give `null`, never throw.
+   `object-200107928.json` (`painting`, its English label text, `oil on canvas`,
+   `379.5 × 453.5 cm`) and small hand-made objects; missing / malformed parts give `null`, never
+   throw.
 2. **Ids (unit):** `toRouteId` / `fromRouteId` round trip; non-digit ids give `null`.
 3. **Neighbors (unit):** first / middle / last visible card; last visible card with and without
    more results; id not in the visible list.
@@ -381,7 +384,8 @@ Vitest + Testing Library + MSW with the existing fixtures. Tests next to the cod
    - Unknown path shows the not-found page.
 5. **Detail page (component):**
    - From results: back link text, kicker "Painting / 1642", `<h1>` "The Night Watch" (per fixture
-     title), facts in order, no description for the Night Watch, Collection "Rijksmuseum".
+     title), facts in order, the Night Watch's English label text, Collection "Rijksmuseum";
+     no description paragraph for an object without one.
    - Previous disabled on the first result; Next goes to the second result with `q` kept, using
      history replace.
    - Next on card 10 shows the next batch and opens card 11; Back to results then shows 20 cards.

@@ -148,21 +148,22 @@ with Phase 3.
 
 ### Phase 2: Detail page
 
-- [ ] **T4: New `Artwork` fields (test first)**
-  - Capture one more real object with an English description and a single artist (e.g. one of
-    the Rembrandt page-1 ids; check `referred_to_by` for `aat/300435452` + English), add it to
-    `src/test/fixtures/`, the README table and curl list, and `entityFixtures`.
-  - Tests first in `parse.test.ts`: `pickWorkType`, `pickEnglishDescription`, `pickMaterial`,
-    `pickDimensions` on the Night Watch (`painting`, `null`, `oil on canvas`,
-    `379.5 × 453.5 cm`) and on the new fixture; malformed input gives `null`.
-  - AAT ids added to `AAT` in `constants.ts` (type of work `300435443`, description `300435452`,
-    materials `300435429`, height / width / cm from the fixture).
+- [x] **T4: New `Artwork` fields (test first)**
+  - No new fixture: the Night Watch has all four fields, generated objects have none. (The plan
+    expected the Night Watch to lack an English description; the API has one as label text in
+    `subject_of`, see spec assumption 4.)
+  - Tests first in `parse.test.ts`: `pickWorkType`, `pickDescription`, `pickMaterial`,
+    `pickDimensions` on the Night Watch (`painting`, its label text, `oil on canvas`,
+    `379.5 × 453.5 cm`) and on small hand-made objects (other language, missing width, not cm);
+    malformed input gives `null`.
+  - AAT ids added to `AAT` in `constants.ts` (type of work `300435443`, label text `300048722`,
+    materials `300435429`, height `300055644`, width `300055647`, cm `300379098`).
   - `Artwork` type and `fetchArtwork` gain `type`, `description`, `material`, `dimensions`.
     `makeGeneratedObject` fixtures stay valid (fields `null`).
   - Acceptance: tests pass; result cards unchanged.
   - Verify: `pnpm test -- src/api`.
   - Files: `src/api/rijksmuseum/parse.ts`, `parse.test.ts`, `constants.ts`, `types.ts`,
-    `artwork.ts` (+ fixture, fixture README, `handlers.ts`).
+    `artwork.ts`, `artwork.test.ts`, `src/features/search/ArtworkCard.test.tsx`.
   - Size: M. Independent of Phase 1.
 
 - [ ] **T5: Route ids and optional `useArtwork` (test first)**
@@ -184,8 +185,8 @@ with Phase 3.
     description, `<dl>` in spec order with missing rows hidden, "Artists" plural, Collection
     "Rijksmuseum"; phone hides Artist and Date rows (`max-sm:hidden`) and moves description after
     the facts (order classes).
-  - Tests: Night Watch shows "Painting / 1642", title, "Rembrandt van Rijn", no description,
-    6 facts in order; new fixture shows its description; missing type shows date only.
+  - Tests: Night Watch shows "Painting / 1642", title, "Rembrandt van Rijn", its description,
+    6 facts in order; a generated object shows no description; missing type shows date only.
   - Acceptance: tests pass; desktop body matches the `ModernDetailB` body at 1440 px.
   - Verify: `pnpm test -- src/features/artwork`; `pnpm start`, `/artworks/200107928`.
   - Files: `src/router.ts`, `src/features/artwork/ArtworkPage.tsx`, `ArtworkFacts.tsx`,
@@ -362,7 +363,7 @@ with Phase 3.
 | Visible count in the query cache gets garbage-collected or reset by `invalidate` | Med    | `gcTime: Infinity`, `staleTime: Infinity`; no `queryFn` that refetches; T10 tests unmount / remount                              |
 | Next → `loadMore` → navigate races (neighbor id not ready yet)                   | Med    | Navigate only after `loadMore` resolves and the hook returns a link; T11 tests the `pending` path                                |
 | Scroll restoration fights the focus move to `<h1>` (focus scrolls the page)      | Low    | `focus({ preventScroll: true })`; check in Checkpoint 3                                                                          |
-| English description missing on most objects makes the page look empty            | Low    | Accepted by the spec; facts and title still fill the body                                                                        |
+| English description missing on some objects makes the page look empty            | Low    | Accepted by the spec; most objects have a label text (23 of 25 checked); facts and title fill the body                           |
 | New dependency adds bundle weight                                                | Low    | Compare `pnpm build` output before / after T1 and note it in the PR                                                              |
 
 ## Open questions

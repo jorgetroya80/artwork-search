@@ -12,6 +12,10 @@ const NIGHT_WATCH: Artwork = {
   date: { start: '1642-01-01', end: '1642-12-31' },
   imageUrl: 'https://iiif.micr.io/PJEZO/full/max/0/default.jpg',
   thumbnailUrl: 'https://iiif.micr.io/PJEZO/full/400,/0/default.jpg',
+  type: 'painting',
+  description: null,
+  material: 'oil on canvas',
+  dimensions: '379.5 × 453.5 cm',
 };
 
 const renderArtwork = (artwork: Partial<Artwork> = {}) =>
