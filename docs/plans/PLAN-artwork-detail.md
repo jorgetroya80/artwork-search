@@ -1,7 +1,7 @@
 # Plan: Artwork detail page (Detail B — immersive)
 
 - Created: 2026-12-07
-- Status: **in progress** (approved 2026-12-07)
+- Status: **done** 2026-12-07, except the PR (approved 2026-12-07)
 - Spec: [SPEC-artwork-detail.md](../specs/SPEC-artwork-detail.md) (approved 2026-12-07)
 
 The task list lives in this file. Check off tasks here as they are done.
@@ -390,7 +390,8 @@ isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNex
   - Files: `README.md`, `docs/images/screenshot-artwork-detail.jpg`.
   - Size: S.
 
-- [ ] **Checkpoint 4: review and PR**
+- [ ] **Checkpoint 4: review and PR** (2026-12-07: 309 tests, lines 99.6 %, JS gzip 127.9 kB;
+      success criteria checked in the spec; push and PR wait for the maintainer)
   - Every spec success criterion checked; spec and plan statuses updated.
   - `pnpm lint && pnpm test && pnpm build` and `pnpm test:coverage` pass.
   - PR `feat: add artwork detail page` with `## What` / `## Why`, linking the spec.

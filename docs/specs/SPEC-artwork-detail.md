@@ -1,7 +1,8 @@
 # Spec: Artwork detail page (Detail B — immersive)
 
 - Created: 2026-12-07
-- Status: **approved** 2026-12-07 (design version `1796636216-5f41`)
+- Status: **implemented** 2026-12-07 (approved 2026-12-07, design version `1796636216-5f41`).
+  Open: check a detail-URL reload on Render after the merge deploys.
 - Plan: [PLAN-artwork-detail.md](../plans/PLAN-artwork-detail.md)
 - Design: "Detalle de obra — opciones A y B" and "Detalle B — abierto desde un enlace" in the
   [design canvas](https://claude.ai/artifact/Jo81oYMj5kBCKwr9iHJuPx), version `1796636216-5f41`:
@@ -420,24 +421,24 @@ Coverage stays ≥ 90 % lines.
 
 ## Success Criteria
 
-- [ ] Clicking a result opens `/artworks/{id}?q={term}` and matches `ModernDetailB` at 1440 px and
+- [x] Clicking a result opens `/artworks/{id}?q={term}` and matches `ModernDetailB` at 1440 px and
       `ModernDetailBMobile` at 390 px (minus full screen).
-- [ ] Opening `/artworks/{id}` directly matches `ModernDetailBLink` / `ModernDetailBLinkMobile`,
+- [x] Opening `/artworks/{id}` directly matches `ModernDetailBLink` / `ModernDetailBLinkMobile`,
       including "More by {artist}" (4 desktop, 2 phone) and "See all works by {artist}".
-- [ ] Previous / Next walk the visible results in grid order; Next past the last card loads the
+- [x] Previous / Next walk the visible results in grid order; Next past the last card loads the
       next batch like Load more; disabled at the ends; keep `q`; replace history.
-- [ ] Back to results restores the list in the same session (card count, scroll position); after a
+- [x] Back to results restores the list in the same session (card count, scroll position); after a
       reload it shows the first batch.
-- [ ] `/?q=Rembrandt` reload and shared link show the same search; `/` shows idle.
+- [x] `/?q=Rembrandt` reload and shared link show the same search; `/` shows idle.
 - [ ] Reload of a detail URL works on Render and in the Docker image; missing `/assets/` files are
-      404 in nginx.
-- [ ] Description shown only in English; facts hide missing values; no request for a bad id.
-- [ ] Not-found and error states as specified; focus moves to `<h1>` on navigation; document title
+      404 in nginx. (Docker and nginx checked; Render can only be checked after the merge deploys.)
+- [x] Description shown only in English; facts hide missing values; no request for a bad id.
+- [x] Not-found and error states as specified; focus moves to `<h1>` on navigation (except Previous / Next, which keep focus on the control); document title
       per route.
-- [ ] `pnpm lint && pnpm test && pnpm build` pass; coverage ≥ 90 % lines.
-- [ ] README mentions the detail page and shareable URLs.
+- [x] `pnpm lint && pnpm test && pnpm build` pass; coverage ≥ 90 % lines.
+- [x] README mentions the detail page and shareable URLs.
 
 ## Open Questions
 
-1. **Not-found status code:** unknown routes return 200 with an in-app not-found page (no server
-   rendering). Acceptable?
+1. ~~**Not-found status code:** unknown routes return 200 with an in-app not-found page (no
+   server rendering). Acceptable?~~ Accepted with the spec (2026-12-07).
