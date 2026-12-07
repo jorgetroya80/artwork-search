@@ -252,7 +252,9 @@ with Phase 3.
     `FeaturedArtwork.tsx`, `FeaturedArtwork.test.tsx`.
   - Size: M.
 
-- [ ] **Checkpoint 2: detail page**
+- [x] **Checkpoint 2: detail page** (2026-12-07: 275 tests, lines 99.6 %; 1440 / 390 px match
+      the Detail B stages and body; `theme-1-dark` gives a light stage as accepted; Docker deep-link
+      reload works; waiting for maintainer review before Phase 3)
   - `pnpm lint && pnpm test && pnpm build` pass; coverage ≥ 90 %.
   - Headless Chrome, `modern`: search "Rembrandt", click a card, compare with `ModernDetailB`
     (1440 px) and `ModernDetailBMobile` (390 px); open `/artworks/200107928` directly and compare
