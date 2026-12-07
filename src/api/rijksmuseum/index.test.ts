@@ -18,6 +18,7 @@ describe('public API', () => {
       'toImageUrl',
       'toShortId',
       'useArtwork',
+      'useArtworkNeighbors',
       'useArtworkSearch',
     ]);
   });

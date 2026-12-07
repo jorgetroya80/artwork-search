@@ -280,7 +280,14 @@ with Phase 3.
   - Files: `src/api/rijksmuseum/queries.ts`, `queries.test.tsx`.
   - Size: S.
 
-- [ ] **T11: Neighbor lookup (test first)**
+- [x] **T11: Neighbor lookup (test first)**
+  - Done 2026-12-07. Shape changed from the plan: `useArtworkNeighbors(q, id)` returns
+    `{ status: 'pending' | 'absent' }` or `{ status: 'ready', previousId, next, loadNext,
+isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNext()` resolves
+    with the next id or `null`. Built on a new internal `useSearchList` (split out of
+    `useArtworkSearch` in a refactor commit), so the detail page loads only search pages and the
+    two neighbors, not every visible artwork. `renderHookWithClient` takes an optional
+    `queryClient`.
   - Pure `getNeighbors(visibleIds, id)` in `pagination.ts` → `{ index, previousId, nextId }`
     (`index: -1` when absent); unit tests for first / middle / last / absent.
   - Hook `useArtworkNeighbors(q, id)` in `queries.ts`, built on `useArtworkSearch({ creator: q })`

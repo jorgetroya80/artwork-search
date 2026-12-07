@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   infiniteQueryOptions,
   queryOptions,
@@ -14,12 +15,19 @@ import {
 import { fetchArtwork, fetchLinkedArt, type FetchEntity } from './artwork';
 import { PAGE_SIZE } from './constants';
 import { normalizeSearchInput } from './normalize';
-import { getVisibleIds, hasMoreResults, needsNextApiPage } from './pagination';
+import {
+  getNeighbors,
+  getVisibleIds,
+  hasMoreResults,
+  needsNextApiPage,
+} from './pagination';
 import { searchCollection } from './search';
 import type {
   Artwork,
+  ArtworkNeighbors,
   ArtworkResult,
   ArtworkSearch,
+  NextArtwork,
   SearchInput,
   SearchParams,
   SearchStatus,
@@ -183,5 +191,51 @@ export function useArtworkSearch(input: SearchInput): ArtworkSearch {
     loadMore: () => void loadMore(),
     isLoadingMore: search.isFetchingNextPage,
     loadMoreError: search.isFetchNextPageError ? search.error : null,
+  };
+}
+
+function toNextArtwork(nextId: string | null, hasMore: boolean): NextArtwork {
+  if (nextId) return { kind: 'link', id: nextId };
+  return hasMore ? { kind: 'more' } : { kind: 'end' };
+}
+
+/**
+ * Previous / Next for the artwork `id`, in the order of the results for `searchTerm`. Uses the
+ * shown cards only: Next past the last one shows one more batch, as Load more does.
+ */
+export function useArtworkNeighbors(
+  searchTerm: string | undefined,
+  id: string
+): ArtworkNeighbors {
+  const params = normalizeSearchInput({ creator: searchTerm });
+  const queryClient = useQueryClient();
+  const { search, visibleIds, hasMore, loadMore } = useSearchList(params);
+  const { index, previousId, nextId } = getNeighbors(visibleIds, id);
+
+  useEffect(() => {
+    for (const neighborId of [previousId, nextId]) {
+      if (neighborId) {
+        void queryClient.prefetchQuery(
+          artworkQueryOptions(queryClient, neighborId)
+        );
+      }
+    }
+  }, [queryClient, previousId, nextId]);
+
+  if (params && search.isPending) return { status: 'pending' };
+  if (index === -1) return { status: 'absent' };
+
+  async function loadNext() {
+    const pages = await loadMore();
+    return pages?.flatMap((page) => page.ids)[index + 1] ?? null;
+  }
+
+  return {
+    status: 'ready',
+    previousId,
+    next: toNextArtwork(nextId, hasMore),
+    loadNext,
+    isLoadingNext: search.isFetchingNextPage,
+    loadNextError: search.isFetchNextPageError ? search.error : null,
   };
 }

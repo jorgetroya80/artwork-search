@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { getVisibleIds, hasMoreResults, needsNextApiPage } from './pagination';
+import {
+  getNeighbors,
+  getVisibleIds,
+  hasMoreResults,
+  needsNextApiPage,
+} from './pagination';
 import type { SearchPage } from './types';
 
 const TOTAL = 1423;
@@ -99,5 +104,41 @@ describe('hasMoreResults', () => {
   it('is false for zero results and before the first page', () => {
     expect(hasMoreResults(makePages(1, 0), 10)).toBe(false);
     expect(hasMoreResults([], 10)).toBe(false);
+  });
+});
+
+describe('getNeighbors', () => {
+  const ids = ['a', 'b', 'c'];
+
+  it('has no previous for the first id', () => {
+    expect(getNeighbors(ids, 'a')).toEqual({
+      index: 0,
+      previousId: null,
+      nextId: 'b',
+    });
+  });
+
+  it('gives both sides in the middle', () => {
+    expect(getNeighbors(ids, 'b')).toEqual({
+      index: 1,
+      previousId: 'a',
+      nextId: 'c',
+    });
+  });
+
+  it('has no next for the last id', () => {
+    expect(getNeighbors(ids, 'c')).toEqual({
+      index: 2,
+      previousId: 'b',
+      nextId: null,
+    });
+  });
+
+  it('gives index -1 for an id that is not in the list', () => {
+    expect(getNeighbors(ids, 'x')).toEqual({
+      index: -1,
+      previousId: null,
+      nextId: null,
+    });
   });
 });

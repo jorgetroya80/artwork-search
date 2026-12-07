@@ -1,5 +1,5 @@
 import type { PropsWithChildren, ReactElement } from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import {
   createMemoryHistory,
   createRootRoute,
@@ -12,7 +12,7 @@ import { createQueryClient } from '../api/rijksmuseum/queryClient';
 import { createAppRouter } from '../router';
 
 /** The production QueryClient, without waiting between retries. */
-function createTestQueryClient() {
+export function createTestQueryClient() {
   const queryClient = createQueryClient();
   queryClient.setDefaultOptions({
     queries: { ...queryClient.getDefaultOptions().queries, retryDelay: 0 },
@@ -20,8 +20,7 @@ function createTestQueryClient() {
   return queryClient;
 }
 
-function createWrapper() {
-  const queryClient = createTestQueryClient();
+function createWrapper(queryClient = createTestQueryClient()) {
   const wrapper = ({ children }: PropsWithChildren) => (
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
@@ -31,9 +30,12 @@ function createWrapper() {
 /** Renders a hook with a fresh test QueryClient. */
 export function renderHookWithClient<TResult, TProps>(
   hook: (props: TProps) => TResult,
-  options?: { initialProps?: TProps }
+  {
+    queryClient: client,
+    ...options
+  }: { initialProps?: TProps; queryClient?: QueryClient } = {}
 ) {
-  const { queryClient, wrapper } = createWrapper();
+  const { queryClient, wrapper } = createWrapper(client);
   return { queryClient, ...renderHook(hook, { ...options, wrapper }) };
 }
 
