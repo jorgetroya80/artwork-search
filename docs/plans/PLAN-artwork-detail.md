@@ -325,7 +325,11 @@ isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNex
     `ArtworkPage.tsx`.
   - Size: M.
 
-- [ ] **Checkpoint 3: Previous / Next**
+- [x] **Checkpoint 3: Previous / Next** (2026-12-07: 300 tests, lines 99.6 %; browser: card 9
+      → Next ×3 grows the list to 20, Back to results restores scroll; browser Back leaves the
+      detail page in one step; reload on a card past the first batch hides Previous / Next and Back
+      shows 10 cards; focus stays on Next across the link / button swap (fixed in `ee73f42`);
+      JS gzip 126.8 kB)
   - `pnpm lint && pnpm test && pnpm build` pass; coverage ≥ 90 %.
   - Browser: search "Rembrandt", open card 9, Next three times (list grows to 20), Back to results
     shows 20 cards at the old scroll position; browser Back leaves the detail page in one step.
