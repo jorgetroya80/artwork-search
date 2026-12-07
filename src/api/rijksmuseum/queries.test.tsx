@@ -18,6 +18,7 @@ import {
   useArtwork,
   useArtworkNeighbors,
   useArtworkSearch,
+  useSearchPreview,
 } from './queries';
 import type { ArtworkResult, SearchInput } from './types';
 
@@ -35,7 +36,7 @@ const countRequests = (url: string) =>
 const isSearchRequest = (url: string) => url.startsWith(SEARCH_URL);
 const searchRequestCount = () => requestedUrls.filter(isSearchRequest).length;
 const countByStatus = (
-  search: ReturnType<typeof useArtworkSearch>,
+  search: { artworks: ArtworkResult[] },
   status: ArtworkResult['status']
 ) => search.artworks.filter((item) => item.status === status).length;
 
@@ -615,5 +616,39 @@ describe('useArtworkNeighbors', () => {
     const { result } = renderNeighbors(150, 25);
 
     await waitFor(() => expect(result.current.status).toBe('absent'));
+  });
+});
+
+describe('useSearchPreview', () => {
+  it('gives the first results without the excluded id, and loads only those', async () => {
+    server.use(...generatedSearchHandlers(23));
+
+    const { result } = renderHookWithClient(() =>
+      useSearchPreview(
+        { creator: 'Rembrandt' },
+        { limit: 4, excludeId: generatedObjectId(1) }
+      )
+    );
+
+    await waitFor(() =>
+      expect(countByStatus(result.current, 'success')).toBe(4)
+    );
+    expect(result.current.artworks.map(({ id }) => id)).toEqual(
+      [0, 2, 3, 4].map(generatedObjectId)
+    );
+    expect(countRequests(generatedObjectId(5))).toBe(0);
+  });
+
+  it('reports a failed search as error', async () => {
+    server.use(
+      http.get(SEARCH_URL, () => new HttpResponse(null, { status: 500 }))
+    );
+
+    const { result } = renderHookWithClient(() =>
+      useSearchPreview({ creator: 'Rembrandt' }, { limit: 4 })
+    );
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.artworks).toEqual([]);
   });
 });

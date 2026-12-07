@@ -83,3 +83,9 @@ export type ArtworkNeighbors =
       isLoadingNext: boolean;
       loadNextError: RijksApiError | null;
     };
+
+/** What `useSearchPreview` returns: a few results of a search, without paging. */
+export type SearchPreview = {
+  status: SearchStatus;
+  artworks: ArtworkResult[];
+};

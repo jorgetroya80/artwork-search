@@ -338,7 +338,12 @@ isLoadingNext, loadNextError }`, with `next` = `link` / `more` / `end`; `loadNex
 
 ### Phase 4: Link variant and docs
 
-- [ ] **T13: More by artist (test first)**
+- [x] **T13: More by artist (test first)**
+  - Done 2026-12-07. New `useSearchPreview(input, { limit, excludeId })` in the API layer instead
+    of `useArtworkSearch`, so the section loads 4 artworks, not 10. Cards are a small `WorkCard`
+    (image, title, date), not `ArtworkCard`: no artist line, and no `fromResults` state, so Back
+    from such a card opens the artist's results as a new page. Tests use a hand-made search
+    response (Night Watch first, then generated works) instead of a new real fixture.
   - Tests first: without `q`, Night Watch shows "More by Rembrandt van Rijn" with up to 4 items,
     the current artwork excluded, each linking to `/artworks/{id}?q=Rembrandt%20van%20Rijn`; "See
     all works by Rembrandt van Rijn" links to `/?q=…`; with `q` the section is absent; search 500

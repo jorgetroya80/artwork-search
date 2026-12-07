@@ -14,6 +14,7 @@ import { ErrorMessage } from '../search/ErrorMessage';
 import { ArtworkFacts } from './ArtworkFacts';
 import { PagerArrow, PagerBar, PagerError } from './ArtworkPager';
 import { ArtworkStage } from './ArtworkStage';
+import { MoreByArtist } from './MoreByArtist';
 
 const SKELETON_BAR_CLASSES = 'bg-bg-subtle motion-safe:animate-pulse';
 
@@ -87,6 +88,7 @@ export function ArtworkPage() {
       {artwork ? (
         <ArtworkFacts artwork={artwork} headingRef={headingRef} />
       ) : null}
+      {artwork && !q ? <MoreByArtist artwork={artwork} /> : null}
       {pagerQ ? <PagerBar neighbors={neighbors} q={pagerQ} /> : null}
     </Layout>
   );

@@ -20,6 +20,7 @@ describe('public API', () => {
       'useArtwork',
       'useArtworkNeighbors',
       'useArtworkSearch',
+      'useSearchPreview',
     ]);
   });
 });

@@ -30,6 +30,7 @@ import type {
   NextArtwork,
   SearchInput,
   SearchParams,
+  SearchPreview,
   SearchStatus,
 } from './types';
 
@@ -237,5 +238,33 @@ export function useArtworkNeighbors(
     loadNext,
     isLoadingNext: search.isFetchingNextPage,
     loadNextError: search.isFetchNextPageError ? search.error : null,
+  };
+}
+
+type SearchPreviewOptions = { limit: number; excludeId?: string };
+
+/**
+ * The first `limit` results of a search, without `excludeId` (e.g. "more by this artist").
+ * Shares the search cache with the results list, but loads only the artworks it returns.
+ */
+export function useSearchPreview(
+  input: SearchInput,
+  { limit, excludeId }: SearchPreviewOptions
+): SearchPreview {
+  const params = normalizeSearchInput(input);
+  const queryClient = useQueryClient();
+  const search = useInfiniteQuery(searchQueryOptions(params));
+  const ids = (search.data?.pages[0]?.ids ?? [])
+    .filter((id) => id !== excludeId)
+    .slice(0, limit);
+  const artworkQueries = useQueries({
+    queries: ids.map((id) => artworkQueryOptions(queryClient, id)),
+  });
+
+  return {
+    status: toSearchStatus(params !== null, search),
+    artworks: ids.map((id, index) =>
+      toArtworkResult(id, artworkQueries[index])
+    ),
   };
 }
